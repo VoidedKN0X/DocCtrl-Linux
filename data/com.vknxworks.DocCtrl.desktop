@@ -1,0 +1,28 @@
+[Desktop Entry]
+Type=Application
+Name=DocCtrl
+GenericName=Document Viewer
+GenericName[nl]=Documentweergave
+GenericName[fr]=Visionneuse de documents
+GenericName[de]=Dokumentbetrachter
+Comment=Private, offline viewer for PDFs, e-books and comics
+Comment[nl]=Privé, offline weergave voor pdf's, e-books en strips
+Comment[fr]=Visionneuse privée et hors ligne pour PDF, livres numériques et bandes dessinées
+Comment[de]=Privater Offline-Betrachter für PDFs, E-Books und Comics
+Exec=docctrl %U
+Icon=com.vknxworks.DocCtrl
+Terminal=false
+Categories=Office;Viewer;Graphics;GTK;
+Keywords=PDF;Document;Viewer;EPUB;Ebook;Book;Comic;CBZ;CBR;Reader;
+MimeType=application/pdf;application/x-pdf;application/epub+zip;application/vnd.comicbook+zip;application/x-cbz;application/vnd.comicbook-rar;application/x-cbr;application/x-cb7;application/x-cbt;
+StartupNotify=true
+SingleMainWindow=true
+X-Purism-FormFactor=Workstation;Mobile;
+Actions=library;
+
+[Desktop Action library]
+Name=Library
+Name[nl]=Bibliotheek
+Name[fr]=Bibliothèque
+Name[de]=Bibliothek
+Exec=docctrl --library

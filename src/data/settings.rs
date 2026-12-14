@@ -1,0 +1,133 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! DocCtrl's settings, in ~/.config/docctrl/settings.json.
+
+use std::sync::Mutex;
+
+use serde::{Deserialize, Serialize};
+
+use crate::data::paths;
+
+/// Seconds away before the app lock asks again; -1 = only when the app restarts.
+pub const LOCK_TIMEOUTS: [i64; 6] = [0, 60, 300, 900, 3600, -1];
+/// The names of [LOCK_TIMEOUTS] in the settings file (the same as the other Ctrl apps').
+pub const LOCK_NAMES: [&str; 6] = ["IMMEDIATELY", "MINUTE_1", "MINUTES_5", "MINUTES_15", "HOUR_1", "RESTART"];
+/// How a document fits the screen when it's opened for the first time.
+pub const FITS: [&str; 2] = ["width", "page"];
+/// The page colours: as the document has them, dark (inverted, colours kept), sepia, or dark
+/// only while the app is dark.
+pub const COLOURS: [&str; 4] = ["normal", "night", "sepia", "auto"];
+/// Scrolling: one long column of pages, or one page at a time (swipe sideways).
+pub const SCROLLS: [&str; 2] = ["continuous", "single"];
+/// E-book text sizes, in percent.
+pub const TEXT_SIZES: [u32; 7] = [80, 90, 100, 115, 130, 150, 175];
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Settings {
+    pub fit: String,
+    pub colours: String,
+    pub scroll: String,
+    /// The screen stays on while a document is open.
+    pub keep_screen_on: bool,
+    /// Recent documents (with the page you were on, zoom and bookmarks) are remembered.
+    pub remember_recents: bool,
+    /// E-books: text size in percent, and a serif or sans-serif font.
+    pub text_size: u32,
+    pub serif: bool,
+    /// Documents and Downloads are in the library.
+    pub use_xdg_folders: bool,
+    /// Folders added to the library.
+    pub extra_folders: Vec<String>,
+    pub lock_timeout: i64,
+    /// System, Light, Dark or Black.
+    pub theme: String,
+    /// "Colour from wallpaper": the tones come from the phone's accent colour instead of slate.
+    pub wallpaper_colour: bool,
+    pub reduce_transparency: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Settings {
+            fit: "width".into(),
+            colours: "normal".into(),
+            scroll: "continuous".into(),
+            keep_screen_on: true,
+            remember_recents: true,
+            text_size: 100,
+            serif: true,
+            use_xdg_folders: true,
+            extra_folders: vec![],
+            lock_timeout: 0,
+            theme: "system".into(),
+            wallpaper_colour: true,
+            reduce_transparency: false,
+        }
+    }
+}
+
+static CACHE: Mutex<Option<Settings>> = Mutex::new(None);
+
+fn path() -> std::path::PathBuf {
+    paths::config_dir().join("settings.json")
+}
+
+pub fn clean(mut s: Settings) -> Settings {
+    let d = Settings::default();
+    if !FITS.contains(&s.fit.as_str()) {
+        s.fit = d.fit;
+    }
+    if !COLOURS.contains(&s.colours.as_str()) {
+        s.colours = d.colours;
+    }
+    if !SCROLLS.contains(&s.scroll.as_str()) {
+        s.scroll = d.scroll;
+    }
+    if !TEXT_SIZES.contains(&s.text_size) {
+        s.text_size = 100;
+    }
+    if !LOCK_TIMEOUTS.contains(&s.lock_timeout) {
+        s.lock_timeout = 0;
+    }
+    if !crate::theme::CHOICES.iter().any(|(k, _)| *k == s.theme) {
+        s.theme = d.theme;
+    }
+    let mut seen = std::collections::HashSet::new();
+    s.extra_folders.retain(|x| !x.is_empty() && seen.insert(x.clone()));
+    s
+}
+
+pub fn load() -> Settings {
+    let mut c = CACHE.lock().unwrap();
+    if let Some(s) = c.as_ref() {
+        return s.clone();
+    }
+    let s: Settings = std::fs::read(path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+    let s = clean(s);
+    *c = Some(s.clone());
+    s
+}
+
+/// Saves a change; returns the settings after it. A failing disk drops the change from the file
+/// but never closes the app.
+pub fn update(f: impl FnOnce(&mut Settings)) -> Settings {
+    let mut s = load();
+    f(&mut s);
+    let s = clean(s);
+    *CACHE.lock().unwrap() = Some(s.clone());
+    let _ = paths::write_atomic(&path(), &serde_json::to_vec_pretty(&s).unwrap_or_default());
+    s
+}
+
+/// Back to the defaults ("Forgot PIN?").
+pub fn reset() {
+    update(|s| *s = Settings::default());
+}
+
+pub fn lock_name(seconds: i64) -> &'static str {
+    LOCK_TIMEOUTS.iter().position(|x| *x == seconds).map(|i| LOCK_NAMES[i]).unwrap_or("IMMEDIATELY")
+}
+
+pub fn lock_from_name(n: &str) -> Option<i64> {
+    LOCK_NAMES.iter().position(|x| *x == n).map(|i| LOCK_TIMEOUTS[i])
+}

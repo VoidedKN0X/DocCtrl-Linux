@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/com/vknxworks/DocCtrl">
+    <file alias="style.css">style.css</file>
+    <file alias="icons/scalable/actions/docctrl-backspace-symbolic.svg">icons/scalable/actions/docctrl-backspace-symbolic.svg</file>
+    <file alias="icons/scalable/actions/docctrl-book-symbolic.svg">icons/scalable/actions/docctrl-book-symbolic.svg</file>
+    <file alias="icons/scalable/actions/docctrl-bug-symbolic.svg">icons/scalable/actions/docctrl-bug-symbolic.svg</file>
+    <file alias="icons/scalable/actions/docctrl-code-symbolic.svg">icons/scalable/actions/docctrl-code-symbolic.svg</file>
+    <file alias="icons/scalable/actions/docctrl-comic-symbolic.svg">icons/scalable/actions/docctrl-comic-symbolic.svg</file>
+    <file alias="icons/scalable/actions/docctrl-download-symbolic.svg">icons/scalable/actions/docctrl-download-symbolic.svg</file>
+    <file alias="icons/scalable/actions/docctrl-gavel-symbolic.svg">icons/scalable/actions/docctrl-gavel-symbolic.svg</file>
+    <file alias="icons/scalable/actions/docctrl-heart-symbolic.svg">icons/scalable/actions/docctrl-heart-symbolic.svg</file>
+    <file alias="icons/scalable/actions/docctrl-phone-symbolic.svg">icons/scalable/actions/docctrl-phone-symbolic.svg</file>
+    <file alias="icons/scalable/actions/docctrl-tune-symbolic.svg">icons/scalable/actions/docctrl-tune-symbolic.svg</file>
+    <file alias="icons/scalable/actions/docctrl-upload-symbolic.svg">icons/scalable/actions/docctrl-upload-symbolic.svg</file>
+  </gresource>
+</gresources>

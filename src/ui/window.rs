@@ -1,0 +1,163 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! The window: navigation, toasts, the app lock and the tabs.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use adw::prelude::*;
+use gtk::{gio, glib};
+
+use crate::data::lock;
+
+/// Something to open once DocCtrl is unlocked.
+#[derive(Clone)]
+pub enum Pending {
+    Tab(&'static str),
+    /// Files another app opened with DocCtrl (and the page to start on).
+    Open(Vec<gio::File>, Option<usize>),
+}
+
+#[derive(Clone)]
+pub struct Window(Rc<Inner>);
+
+struct Inner {
+    win: adw::ApplicationWindow,
+    nav: adw::NavigationView,
+    toasts: adw::ToastOverlay,
+    pending: RefCell<Vec<Pending>>,
+    select_tab: RefCell<Option<Rc<dyn Fn(&str)>>>,
+}
+
+thread_local! {
+    static CURRENT: RefCell<Option<Window>> = const { RefCell::new(None) };
+}
+
+impl Window {
+    pub fn new(app: &adw::Application) -> Self {
+        let nav = adw::NavigationView::new();
+        let toasts = adw::ToastOverlay::new();
+        toasts.set_child(Some(&nav));
+        let win = adw::ApplicationWindow::builder().application(app).title("DocCtrl").default_width(400).default_height(800).width_request(360).height_request(294).content(&toasts).build();
+        win.connect_close_request(|_| {
+            lock::left_app();
+            // The open document saves where you were.
+            crate::ui::reader::save_all();
+            CURRENT.with(|c| c.replace(None));
+            glib::Propagation::Proceed
+        });
+        win.connect_is_active_notify(|w| {
+            let Some(me) = Window::current() else { return };
+            if !w.is_active() {
+                lock::left_app();
+                crate::ui::reader::save_all();
+            } else if lock::needs_unlock() {
+                me.show_lock();
+            }
+        });
+        let this = Self(Rc::new(Inner { win, nav, toasts, pending: RefCell::new(vec![]), select_tab: RefCell::new(None) }));
+        CURRENT.with(|c| c.replace(Some(this.clone())));
+        this
+    }
+
+    pub fn current() -> Option<Window> {
+        CURRENT.with(|c| c.borrow().clone())
+    }
+    pub fn present(&self) {
+        self.0.win.present();
+    }
+    pub fn widget(&self) -> &adw::ApplicationWindow {
+        &self.0.win
+    }
+    pub fn nav(&self) -> &adw::NavigationView {
+        &self.0.nav
+    }
+    pub fn push(&self, p: &adw::NavigationPage) {
+        self.0.nav.push(p);
+    }
+    pub fn toast(&self, t: &str) {
+        let toast = adw::Toast::new(&glib::markup_escape_text(t));
+        toast.set_timeout(4);
+        self.0.toasts.add_toast(toast);
+    }
+    pub fn set_select_tab(&self, f: Rc<dyn Fn(&str)>) {
+        self.0.select_tab.replace(Some(f));
+    }
+    pub fn select_tab(&self, name: &str) {
+        if let Some(h) = self.0.nav.find_page("home") {
+            self.0.nav.pop_to_page(&h);
+        }
+        let f = self.0.select_tab.borrow().clone();
+        if let Some(f) = f {
+            f(name);
+        }
+    }
+
+    pub fn start(&self) {
+        if lock::needs_unlock() {
+            lock::lock();
+        }
+        self.show_main();
+        if lock::enabled() && lock::is_locked() {
+            self.show_lock();
+        }
+    }
+
+    pub fn show_main(&self) {
+        self.0.select_tab.replace(None);
+        self.0.nav.replace(&[crate::ui::home::page(self)]);
+        self.run_pending();
+    }
+
+    pub fn show_lock(&self) {
+        if self.0.nav.visible_page().and_then(|p| p.tag()).as_deref() == Some("lock") {
+            return;
+        }
+        lock::lock();
+        // Nothing of the app shows while it's locked: open sheets and dialogs close, and the open
+        // document goes (where you were is saved).
+        let mut dialog = self.0.win.visible_dialog();
+        while let Some(d) = dialog {
+            d.force_close();
+            dialog = self.0.win.visible_dialog();
+        }
+        if self.0.win.is_fullscreen() {
+            self.0.win.unfullscreen();
+        }
+        if let Some(h) = self.0.nav.find_page("home") {
+            self.0.nav.pop_to_page(&h);
+        }
+        crate::ui::lock::lock_screen(self);
+    }
+
+    /// After unlocking.
+    pub fn unlocked(&self) {
+        self.run_pending();
+    }
+
+    /// Waits for [start].
+    pub fn queue(&self, p: Pending) {
+        self.0.pending.borrow_mut().push(p);
+    }
+
+    pub fn open(&self, p: Pending) {
+        self.0.pending.borrow_mut().push(p);
+        self.run_pending();
+    }
+
+    fn run_pending(&self) {
+        if lock::enabled() && lock::is_locked() {
+            return;
+        }
+        let list = std::mem::take(&mut *self.0.pending.borrow_mut());
+        for p in list {
+            match p {
+                Pending::Tab(t) => self.select_tab(t),
+                Pending::Open(files, page) => {
+                    for f in files {
+                        crate::ui::reader::open_file(self, &f, page);
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,317 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! The Ctrl building blocks (Ctrl.kt, Ui.kt): grouped rows, switches, choices, cards, chips,
+//! dialogs and bottom sheets, on libadwaita.
+
+use std::rc::Rc;
+
+use adw::prelude::*;
+use gtk::glib;
+
+use crate::i18n::t;
+
+pub fn label(text: &str, classes: &[&str]) -> gtk::Label {
+    let l = gtk::Label::builder().label(text).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).xalign(0.0).build();
+    for c in classes {
+        l.add_css_class(c);
+    }
+    l
+}
+
+pub fn vbox(spacing: i32) -> gtk::Box {
+    gtk::Box::new(gtk::Orientation::Vertical, spacing)
+}
+
+pub fn hbox(spacing: i32) -> gtk::Box {
+    gtk::Box::new(gtk::Orientation::Horizontal, spacing)
+}
+
+/// A page's scrolling column, clamped to a readable width, with room for the tab bar.
+pub fn scrolled(child: &impl IsA<gtk::Widget>) -> gtk::ScrolledWindow {
+    let clamp = adw::Clamp::builder().maximum_size(640).child(child).build();
+    gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).vexpand(true).child(&clamp).build()
+}
+
+pub fn column() -> gtk::Box {
+    let b = vbox(12);
+    // Android's 20 gutter on both sides.
+    b.set_margin_start(20);
+    b.set_margin_end(20);
+    b.set_margin_top(8);
+    b.set_margin_bottom(24);
+    b
+}
+
+pub fn clear(b: &gtk::Box) {
+    while let Some(c) = b.first_child() {
+        b.remove(&c);
+    }
+}
+
+pub fn group(title: Option<&str>, footer: Option<&str>) -> adw::PreferencesGroup {
+    let g = adw::PreferencesGroup::new();
+    if let Some(t) = title {
+        // SectionLabel: mono, upper case, in the muted tone.
+        g.set_title(&glib::markup_escape_text(&t.to_uppercase()));
+    }
+    g.add_css_class("ctrl-group");
+    if let Some(f) = footer {
+        let l = label(f, &["dim-label", "caption"]);
+        l.set_margin_top(8);
+        l.set_margin_start(6);
+        l.set_margin_end(6);
+        g.add(&l);
+    }
+    g
+}
+
+/// A row's icon in its small rounded tile (GroupRow: 36, 12 corners, the raised tone).
+pub fn row_tile(name: &str) -> gtk::Image {
+    let i = gtk::Image::from_icon_name(name);
+    i.add_css_class("row-tile");
+    i.set_valign(gtk::Align::Center);
+    i
+}
+
+fn row_icon(row: &adw::ActionRow, name: Option<&str>, class: Option<&str>) {
+    if let Some(n) = name {
+        let i = row_tile(n);
+        if let Some(c) = class {
+            i.add_css_class(c);
+        }
+        row.add_prefix(&i);
+    }
+}
+
+/// A row: title, subtitle, optional icon; [on] makes it tappable (with a chevron when [chevron]).
+pub fn row(title: &str, subtitle: Option<&str>, icon_name: Option<&str>) -> adw::ActionRow {
+    let r = adw::ActionRow::builder().title(glib::markup_escape_text(title)).use_markup(true).build();
+    r.set_title_lines(0);
+    if let Some(s) = subtitle.filter(|s| !s.is_empty()) {
+        r.set_subtitle(&glib::markup_escape_text(s));
+        r.set_subtitle_lines(0);
+    }
+    row_icon(&r, icon_name, None);
+    r
+}
+
+pub fn nav_row(title: &str, subtitle: Option<&str>, icon_name: Option<&str>, on: impl Fn() + 'static) -> adw::ActionRow {
+    let r = row(title, subtitle, icon_name);
+    r.set_activatable(true);
+    r.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
+    r.connect_activated(move |_| on());
+    r
+}
+
+pub fn action_row(title: &str, subtitle: Option<&str>, icon_name: Option<&str>, on: impl Fn() + 'static) -> adw::ActionRow {
+    let r = row(title, subtitle, icon_name);
+    r.set_activatable(true);
+    r.connect_activated(move |_| on());
+    r
+}
+
+/// A switch row that only calls [on] when the user flips it (not when set from code).
+pub fn switch_row(title: &str, subtitle: Option<&str>, icon_name: Option<&str>, active: bool, on: impl Fn(bool) + 'static) -> adw::SwitchRow {
+    let r = adw::SwitchRow::builder().title(glib::markup_escape_text(title)).active(active).build();
+    r.set_title_lines(0);
+    if let Some(s) = subtitle.filter(|s| !s.is_empty()) {
+        r.set_subtitle(&glib::markup_escape_text(s));
+        r.set_subtitle_lines(0);
+    }
+    if let Some(n) = icon_name {
+        // GroupSwitch: the icon on its own (22), no tile.
+        let i = gtk::Image::from_icon_name(n);
+        i.add_css_class("switch-icon");
+        r.add_prefix(&i);
+    }
+    r.connect_active_notify(move |r| {
+        if r.widget_name() != "quiet" {
+            // A light tick when flipped, like the system switches (islandToggle).
+            crate::app::haptic(if r.is_active() { "button-pressed" } else { "button-released" });
+            on(r.is_active());
+        }
+    });
+    r
+}
+
+/// A pushed screen's top bar (ScreenTopBar): a 44 square back button with a thin edge, then the
+/// title on the left (18, semibold), and actions on the right (pack_end).
+#[derive(Clone)]
+pub struct BackBar {
+    pub hb: adw::HeaderBar,
+}
+
+impl BackBar {
+    /// [on_back]: None goes back a page (navigation.pop).
+    pub fn new(title: &str, on_back: Option<Box<dyn Fn()>>) -> BackBar {
+        let me = Self::bare("go-previous-symbolic", t("Back"), on_back);
+        let tl = gtk::Label::builder().label(title).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["back-title"]).valign(gtk::Align::Center).visible(!title.is_empty()).build();
+        me.hb.pack_start(&tl);
+        me
+    }
+
+    /// The square button only, with [icon_name] (the profile page's close button).
+    pub fn bare(icon_name: &str, tooltip: &str, on_back: Option<Box<dyn Fn()>>) -> BackBar {
+        let hb = adw::HeaderBar::builder().show_back_button(false).show_start_title_buttons(false).show_end_title_buttons(false).css_classes(["ctrl-backbar"]).build();
+        hb.set_title_widget(Some(&gtk::Box::new(gtk::Orientation::Horizontal, 0)));
+        let back = gtk::Button::builder().icon_name(icon_name).tooltip_text(tooltip).css_classes(["square-button"]).valign(gtk::Align::Center).build();
+        back.update_property(&[gtk::accessible::Property::Label(tooltip)]);
+        match on_back {
+            Some(f) => {
+                back.connect_clicked(move |_| f());
+            }
+            None => back.set_action_name(Some("navigation.pop")),
+        }
+        hb.pack_start(&back);
+        BackBar { hb }
+    }
+
+    pub fn pack_end(&self, w: &impl IsA<gtk::Widget>) {
+        self.hb.pack_end(w);
+    }
+}
+
+pub fn flat(text: &str, on: impl Fn(&gtk::Button) + 'static) -> gtk::Button {
+    let b = gtk::Button::builder().label(text).css_classes(["flat"]).build();
+    b.connect_clicked(on);
+    b
+}
+
+/// A confirmation dialog (ConfirmDialog in Ui.kt).
+pub fn confirm(parent: &impl IsA<gtk::Widget>, title: &str, body: &str, confirm_label: &str, danger: bool, on: impl Fn() + 'static) {
+    let d = adw::AlertDialog::new(Some(title), Some(body));
+    d.add_responses(&[("cancel", t("Cancel")), ("ok", confirm_label)]);
+    d.set_response_appearance("ok", if danger { adw::ResponseAppearance::Destructive } else { adw::ResponseAppearance::Suggested });
+    d.set_default_response(Some("cancel"));
+    d.connect_response(None, move |_, r| {
+        if r == "ok" {
+            on();
+        }
+    });
+    d.present(Some(parent));
+    auto_respond(&d);
+}
+
+/// Opens a link in the browser (doesn't count as leaving for the app lock). The browser is
+/// started outside DocCtrl's network-less sandbox (see sandbox.rs).
+pub fn open_uri(_parent: &impl IsA<gtk::Window>, uri: &str) {
+    crate::data::lock::expect_return();
+    crate::sandbox::open_uri(uri);
+}
+
+/// For checking flows on a device: DOCCTRL_AUTO=ok answers the next dialog with "ok" after 3 seconds.
+pub fn auto_respond(d: &adw::AlertDialog) {
+    if std::env::var("DOCCTRL_AUTO").as_deref() != Ok("ok") {
+        return;
+    }
+    unsafe { std::env::remove_var("DOCCTRL_AUTO") };
+    let d = d.clone();
+    glib::timeout_add_local_once(std::time::Duration::from_secs(3), move || {
+        d.emit_by_name::<()>("response", &[&"ok"]);
+        d.close();
+    });
+}
+
+// ---------- More pieces ----------
+
+/// A big message in the middle of a page (MessageView): an icon tile, a title, a body and an
+/// optional button.
+pub fn message_view(icon_name: &str, title: &str, body: Option<&str>, action: Option<(&str, Box<dyn Fn()>)>) -> gtk::Box {
+    let b = vbox(12);
+    b.set_valign(gtk::Align::Center);
+    b.set_halign(gtk::Align::Center);
+    b.set_vexpand(true);
+    b.set_margin_top(32);
+    b.set_margin_bottom(32);
+    b.set_margin_start(32);
+    b.set_margin_end(32);
+    let tile = gtk::Box::builder().css_classes(["message-tile"]).halign(gtk::Align::Center).build();
+    let i = icon(icon_name, 30, &["dim-label"]);
+    i.set_hexpand(true);
+    tile.append(&i);
+    b.append(&tile);
+    let tl = gtk::Label::builder().label(title).wrap(true).justify(gtk::Justification::Center).max_width_chars(28).css_classes(["title-3"]).build();
+    tl.set_margin_top(4);
+    b.append(&tl);
+    if let Some(body) = body {
+        b.append(&gtk::Label::builder().label(body).wrap(true).justify(gtk::Justification::Center).max_width_chars(36).css_classes(["dim-label"]).build());
+    }
+    if let Some((l, on)) = action {
+        let btn = gtk::Button::builder().label(l).css_classes(["pill", "suggested-action"]).halign(gtk::Align::Center).build();
+        btn.connect_clicked(move |_| on());
+        b.append(&btn);
+    }
+    b
+}
+
+/// Picks one of [options] in a bottom sheet (ChoiceSheet); the current one has a check mark.
+pub fn choice_sheet<T: Clone + PartialEq + 'static>(parent: &impl IsA<gtk::Widget>, title: &str, options: Vec<(T, String)>, selected: Option<T>, on: impl Fn(T) + 'static) -> adw::Dialog {
+    let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).margin_start(12).margin_end(12).margin_bottom(16).build();
+    let d = adw::Dialog::builder().content_width(480).title(title).build();
+    let tv = adw::ToolbarView::new();
+    tv.add_top_bar(&adw::HeaderBar::new());
+    let sc = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).propagate_natural_height(true).max_content_height(560).child(&list).build();
+    tv.set_content(Some(&sc));
+    d.set_child(Some(&tv));
+    let on = Rc::new(on);
+    for (v, name) in options {
+        let r = adw::ActionRow::builder().title(glib::markup_escape_text(&name)).activatable(true).build();
+        r.set_title_lines(0);
+        if selected.as_ref() == Some(&v) {
+            r.add_suffix(&gtk::Image::from_icon_name("object-select-symbolic"));
+        }
+        let (d2, on) = (d.clone(), on.clone());
+        r.connect_activated(move |_| {
+            d2.close();
+            on(v.clone());
+        });
+        list.append(&r);
+    }
+    d.present(Some(parent));
+    d
+}
+
+/// A spinner in the middle of a page.
+pub fn spinner() -> gtk::Widget {
+    let s = adw::Spinner::new();
+    s.set_size_request(32, 32);
+    s.set_halign(gtk::Align::Center);
+    s.set_valign(gtk::Align::Center);
+    s.set_vexpand(true);
+    s.upcast()
+}
+
+/// A small, bold, spaced label above a group of things (CtrlLabel).
+pub fn ctrl_label(text: &str) -> gtk::Label {
+    let l = gtk::Label::builder().label(text.to_uppercase()).xalign(0.0).css_classes(["ctrl-label"]).build();
+    l.set_wrap(true);
+    l
+}
+
+pub fn icon(name: &str, size: i32, classes: &[&str]) -> gtk::Image {
+    let i = gtk::Image::from_icon_name(name);
+    i.set_pixel_size(size);
+    for c in classes {
+        i.add_css_class(c);
+    }
+    i
+}
+
+/// A square icon button (CtrlSquareButton): 44 px, a hairline border, a tooltip.
+pub fn square_button(icon_name: &str, tooltip: &str, on: impl Fn() + 'static) -> gtk::Button {
+    let b = gtk::Button::builder().icon_name(icon_name).tooltip_text(tooltip).css_classes(["square-button"]).valign(gtk::Align::Center).build();
+    b.update_property(&[gtk::accessible::Property::Label(tooltip)]);
+    b.connect_clicked(move |_| on());
+    b
+}
+
+/// A full-width button with an icon and a label: [accent] for the main action, else outlined.
+pub fn wide_button(icon_name: &str, text: &str, accent: bool, on: impl Fn() + 'static) -> gtk::Button {
+    let content = adw::ButtonContent::builder().icon_name(icon_name).label(text).build();
+    let b = gtk::Button::builder().child(&content).css_classes([if accent { "accent-button" } else { "outline-button" }]).build();
+    b.connect_clicked(move |_| on());
+    b
+}
+
+
+
+

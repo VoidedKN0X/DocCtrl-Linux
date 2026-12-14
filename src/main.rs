@@ -1,0 +1,129 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! DocCtrl for Linux phones: a private, offline viewer for PDFs, e-books (EPUB), comic books
+//! (CBZ, CBR, CB7, CBT) and images, on GTK4/libadwaita. It never goes online: the kernel cuts it
+//! off from every network (see sandbox.rs), and JavaScript in PDFs is never run.
+
+mod app;
+mod data;
+mod doc;
+mod events;
+mod i18n;
+mod rt;
+mod sandbox;
+mod theme;
+mod ui;
+
+use adw::prelude::*;
+use gtk::{gio, glib};
+
+pub const APP_ID: &str = "com.vknxworks.DocCtrl";
+
+/// The app id; test runs (DOCCTRL_TEST=1) have their own, so they never talk to the real one.
+pub fn app_id() -> &'static str {
+    if test_mode() { "com.vknxworks.DocCtrl.Test" } else { APP_ID }
+}
+
+pub fn test_mode() -> bool {
+    static T: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *T.get_or_init(|| std::env::var("DOCCTRL_TEST").map(|v| !v.is_empty() && v != "0").unwrap_or(false))
+}
+
+/// Debug output with DOCCTRL_DEBUG=1.
+pub fn debug(msg: &str) {
+    static D: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if *D.get_or_init(|| std::env::var_os("DOCCTRL_DEBUG").is_some()) {
+        eprintln!("docctrl: {msg}");
+    }
+}
+
+const HELP: &str = "Usage: docctrl [FILE...] [--library] [--page N]
+
+  FILE...          open a document: PDF, EPUB, CBZ/CBR/CB7/CBT comic book or an image
+  --page N         with FILE: open it on page N
+  --library        open the Library tab
+  --recent         open the Recent tab
+";
+
+fn main() -> glib::ExitCode {
+    // First, while there is only this one thread: no network from here on.
+    sandbox::enter();
+    let _ = rt::rt();
+    gio::resources_register_include!("docctrl.gresource").expect("bundled resources");
+    let app = adw::Application::builder().application_id(app_id()).flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE | gio::ApplicationFlags::HANDLES_OPEN).build();
+    app.connect_startup(|app| {
+        app::set(app);
+        events::init();
+        if let Some(display) = gtk::gdk::Display::default() {
+            gtk::IconTheme::for_display(&display).add_resource_path("/com/vknxworks/DocCtrl/icons");
+        }
+        let s = data::settings::load();
+        theme::init("/com/vknxworks/DocCtrl", &s.theme, s.wallpaper_colour, s.reduce_transparency);
+        let quit = gio::SimpleAction::new("quit", None);
+        quit.connect_activate(|_, _| {
+            if let Some(a) = app::get() {
+                a.quit();
+            }
+        });
+        app.add_action(&quit);
+        app.set_accels_for_action("app.quit", &["<Ctrl>q"]);
+    });
+    app.connect_open(|app, files, _| {
+        activate(app, vec![ui::window::Pending::Open(files.to_vec(), None)]);
+    });
+    app.connect_command_line(|app, cl| {
+        let args: Vec<String> = cl.arguments().iter().skip(1).map(|a| a.to_string_lossy().to_string()).collect();
+        let mut pending = vec![];
+        let mut files: Vec<gio::File> = vec![];
+        let mut page: Option<usize> = None;
+        let mut i = 0;
+        while i < args.len() {
+            match args[i].as_str() {
+                "--help" | "-h" => {
+                    cl.print_literal(HELP);
+                    return glib::ExitCode::SUCCESS;
+                }
+                "--library" => pending.push(ui::window::Pending::Tab("library")),
+                "--recent" => pending.push(ui::window::Pending::Tab("recent")),
+                "--page" => {
+                    page = args.get(i + 1).and_then(|p| p.parse::<usize>().ok()).map(|p| p.max(1) - 1);
+                    i += 1;
+                }
+                a if a.starts_with("--") => {}
+                a => files.push(cl.create_file_for_arg(a)),
+            }
+            i += 1;
+        }
+        if !files.is_empty() {
+            pending.push(ui::window::Pending::Open(files, page));
+        }
+        activate(app, pending);
+        glib::ExitCode::SUCCESS
+    });
+    let args: Vec<String> = std::env::args().collect();
+    let code = app.run_with_args(&args);
+    // Straight out: worker threads may still be letting go of documents, and the C libraries'
+    // own clean-up at exit must not run at the same time.
+    use std::io::Write;
+    let _ = std::io::stdout().flush();
+    let _ = std::io::stderr().flush();
+    unsafe { libc::_exit(code.get() as i32) }
+}
+
+pub fn activate(app: &adw::Application, pending: Vec<ui::window::Pending>) {
+    let w = match ui::window::Window::current() {
+        Some(w) => w,
+        None => {
+            let w = ui::window::Window::new(app);
+            for p in pending {
+                w.queue(p);
+            }
+            w.start();
+            w.present();
+            return;
+        }
+    };
+    w.present();
+    for p in pending {
+        w.open(p);
+    }
+}
