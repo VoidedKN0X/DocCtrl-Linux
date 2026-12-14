@@ -43,7 +43,7 @@ mod tests {
     /// folder (DOCCTRL_TEST_MIME=1 runs, which keep their environment to themselves).
     #[test]
     fn becomes_default() {
-        if std::env::var("DOCCTRL_TEST_MIME").is_err() {
+        if hook!("DOCCTRL_TEST_MIME").is_err() {
             return;
         }
         let d = std::env::temp_dir().join(format!("docctrl-mime-{}", std::process::id()));

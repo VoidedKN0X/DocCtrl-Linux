@@ -200,7 +200,7 @@ pub fn open_uri(_parent: &impl IsA<gtk::Window>, uri: &str) {
 
 /// For checking flows on a device: DOCCTRL_AUTO=ok answers the next dialog with "ok" after 3 seconds.
 pub fn auto_respond(d: &adw::AlertDialog) {
-    if std::env::var("DOCCTRL_AUTO").as_deref() != Ok("ok") {
+    if hook!("DOCCTRL_AUTO").as_deref() != Ok("ok") {
         return;
     }
     unsafe { std::env::remove_var("DOCCTRL_AUTO") };

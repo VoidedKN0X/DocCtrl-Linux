@@ -69,7 +69,7 @@ pub fn open_file(win: &Window, file: &gio::File, page: Option<usize>) {
                 }
                 Err(e) => {
                     w.toast(&f("Couldn't open {name}", &[("name", &name)]));
-                    crate::debug(&format!("open: {}", e.message()));
+                    debug!("open: {}", e.message());
                     return;
                 }
             },
@@ -119,7 +119,11 @@ fn load(kind: Kind, path: PathBuf, password: Option<String>) -> LoadResult {
         Kind::Pdf => match pdf::open_all(&pdf::Src::File(path), password.as_deref(), PDF_WORKERS) {
             Ok(o) => LoadResult::Ok(o.sizes, o.labels, o.renderers, Some(o.info), Some(o.print)),
             Err(pdf::OpenError::Password) => LoadResult::Password,
-            Err(pdf::OpenError::Other(m)) => LoadResult::Failed(m),
+            // Poppler's own message is English and technical: the friendly, translated one instead.
+            Err(pdf::OpenError::Other(m)) => {
+                debug!("open: {m}");
+                LoadResult::Failed(String::new())
+            }
         },
         Kind::Comic | Kind::Image => {
             let r = if kind == Kind::Comic { images::open_comic(&path) } else { images::open_image(&path) };
@@ -208,7 +212,7 @@ fn password_view(ctx: Ctx, wrong: bool) -> gtk::Widget {
     let b = wide_button("document-open-symbolic", t("Open"), true, move || go());
     col.append(&b);
     // For checks on a device: DOCCTRL_PASSWORD fills it in.
-    if let Ok(p) = std::env::var("DOCCTRL_PASSWORD") {
+    if let Ok(p) = hook!("DOCCTRL_PASSWORD") {
         unsafe { std::env::remove_var("DOCCTRL_PASSWORD") };
         e.set_text(&p);
         let b2 = b.clone();
@@ -515,7 +519,7 @@ impl Reader {
         me.page_changed(start);
         me.show_pill();
         // For checks on a device: DOCCTRL_READER=search:<text>|outline|pages|props|present|night|sepia|goto:<n>|select|form:<n>.
-        if let Ok(v) = std::env::var("DOCCTRL_READER") {
+        if let Ok(v) = hook!("DOCCTRL_READER") {
             unsafe { std::env::remove_var("DOCCTRL_READER") };
             let weak = Rc::downgrade(&me);
             glib::timeout_add_local_once(std::time::Duration::from_millis(1200), move || {
@@ -530,7 +534,7 @@ impl Reader {
 
     fn test_step(self: &Rc<Self>, step: &str) {
         let (k, arg) = step.split_once(':').unwrap_or((step, ""));
-        crate::debug(&format!("test step {k} {arg}: page {}, infos {:?}, texts {:?}", self.view.current_page(), self.infos.borrow().keys().collect::<Vec<_>>(), self.texts.borrow().keys().collect::<Vec<_>>()));
+        debug!("test step {k} {arg}: page {}, infos {:?}, texts {:?}", self.view.current_page(), self.infos.borrow().keys().collect::<Vec<_>>(), self.texts.borrow().keys().collect::<Vec<_>>());
         match k {
             "search" => {
                 self.toggle_search(true);
@@ -913,7 +917,7 @@ impl Reader {
     /// Follows a link: pages inside the document at once, web addresses after asking. Programs
     /// and scripts are never started; links to other files aren't followed.
     pub fn follow(self: &Rc<Self>, target: &Target) {
-        crate::debug(&format!("follow {target:?}"));
+        debug!("follow {target:?}");
         match target {
             Target::Page { page, top, left } => self.jump(*page, *top, *left),
             Target::Named(name) => {
@@ -998,7 +1002,7 @@ impl Reader {
             return false;
         }
         let hit = self.view.hit(x, y);
-        crate::debug(&format!("select at {x},{y}: {hit:?}"));
+        debug!("select at {x},{y}: {hit:?}");
         let Some((p, px, py)) = hit else { return false };
         let text = self.texts.borrow().get(&p).cloned();
         let Some(text) = text else {
@@ -1073,8 +1077,15 @@ impl Reader {
     }
 
     fn update_selection_marks(&self) {
-        let s = self.sel.borrow();
-        let Some(sel) = s.as_ref() else {
+        // Worked out first, so no borrow is held while the view and the bar react.
+        let marks = self.sel.borrow().as_ref().map(|sel| {
+            let (lo, hi) = (sel.anchor.min(sel.focus), sel.anchor.max(sel.focus));
+            let rects = line_rects(&sel.text, lo, hi);
+            let first = sel.text.rects.get(lo).copied().unwrap_or_default();
+            let last = sel.text.rects.get(hi).copied().unwrap_or_default();
+            (sel.page, rects, (first.x1, first.y2), (last.x2, last.y2))
+        });
+        let Some((page, rects, h1, h2)) = marks else {
             self.view.set_marks(|m| {
                 m.selection = None;
                 m.handles = None;
@@ -1082,11 +1093,6 @@ impl Reader {
             self.sel_bar.set_reveal_child(false);
             return;
         };
-        let (lo, hi) = (sel.anchor.min(sel.focus), sel.anchor.max(sel.focus));
-        let rects = line_rects(&sel.text, lo, hi);
-        let first = sel.text.rects.get(lo).copied().unwrap_or_default();
-        let last = sel.text.rects.get(hi).copied().unwrap_or_default();
-        let (page, h1, h2) = (sel.page, (first.x1, first.y2), (last.x2, last.y2));
         self.view.set_marks(|m| {
             m.selection = Some((page, rects));
             m.handles = Some((page, h1, h2));
@@ -1876,7 +1882,7 @@ mod tests {
 
 impl Drop for Reader {
     fn drop(&mut self) {
-        crate::debug(&format!("reader for {} closed", self.name));
+        debug!("reader for {} closed", self.name);
         self.keep_awake_force(false);
         self.render.unlisten(self.thumb_listener.get());
         if let Some(i) = &self.info {

@@ -30,7 +30,7 @@ fn write_file(path: &str, text: &str) -> bool {
 
 /// Call first thing in main, while the process still has a single thread.
 pub fn enter() {
-    if std::env::var("DOCCTRL_NETWORK").as_deref() == Ok("1") {
+    if hook!("DOCCTRL_NETWORK").as_deref() == Ok("1") {
         return;
     }
     unsafe {

@@ -247,7 +247,7 @@ impl EpubView {
                 me.update_subtitle();
             }
         });
-        if let Ok(v) = std::env::var("DOCCTRL_READER") {
+        if let Ok(v) = hook!("DOCCTRL_READER") {
             unsafe { std::env::remove_var("DOCCTRL_READER") };
             let weak = Rc::downgrade(&me);
             glib::timeout_add_local_once(std::time::Duration::from_millis(1000), move || {
@@ -414,7 +414,9 @@ impl EpubView {
                         let start = b.iter_at_offset(it.offset() - 1);
                         b.apply_tag_by_name("center", &start, &it);
                         let pic = gtk::Picture::builder().can_shrink(true).content_fit(gtk::ContentFit::Contain).build();
-                        let max_w = 320.min(w.max(16));
+                        // At most the phone's width (360) less the text's side margins (2 × 22), or the
+                        // picture would widen the whole page past the screen.
+                        let max_w = 312.min(w.max(16));
                         pic.set_size_request(max_w, (max_w as f64 * h as f64 / w.max(1) as f64) as i32);
                         if !alt.is_empty() {
                             pic.set_alternative_text(Some(alt));
@@ -696,14 +698,17 @@ impl EpubView {
     fn show_hit(&self) {
         let b = self.text.buffer();
         b.remove_tag_by_name("hit-now", &b.start_iter(), &b.end_iter());
-        let hits = self.hits.borrow();
-        let Some((a, z)) = hits.get(self.hit.get()).copied() else { return };
+        let (cur, total) = {
+            let hits = self.hits.borrow();
+            (hits.get(self.hit.get()).copied(), hits.len())
+        };
+        let Some((a, z)) = cur else { return };
         let (ia, iz) = (b.iter_at_offset(a), b.iter_at_offset(z));
         b.apply_tag_by_name("hit-now", &ia, &iz);
         let m = b.create_mark(None, &ia, true);
         self.text.scroll_to_mark(&m, 0.1, true, 0.0, 0.3);
         b.delete_mark(&m);
-        self.search_count.set_label(&f("{n} of {total}", &[("n", &(self.hit.get() + 1)), ("total", &hits.len())]));
+        self.search_count.set_label(&f("{n} of {total}", &[("n", &(self.hit.get() + 1)), ("total", &total)]));
     }
 
     // ---------- Menu ----------

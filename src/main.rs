@@ -3,6 +3,53 @@
 //! (CBZ, CBR, CB7, CBT) and images, on GTK4/libadwaita. It never goes online: the kernel cuts it
 //! off from every network (see sandbox.rs), and JavaScript in PDFs is never run.
 
+
+/// `debug!("…", …)`: a line on stderr with DOCCTRL_DEBUG=1, in test builds only (nothing otherwise).
+#[cfg(feature = "testhooks")]
+macro_rules! debug {
+    ($($t:tt)*) => {
+        crate::debug(&format!($($t)*))
+    };
+}
+#[cfg(not(feature = "testhooks"))]
+macro_rules! debug {
+    ($($t:tt)*) => {{
+        if false {
+            let _ = format!($($t)*);
+        }
+    }};
+}
+/// Test and measuring hooks (environment variables) exist only in builds with the `testhooks`
+/// feature; in a normal build they read as unset and their names aren't in the program.
+#[cfg(feature = "testhooks")]
+macro_rules! hook {
+    ($n:expr) => {
+        std::env::var($n)
+    };
+}
+#[cfg(not(feature = "testhooks"))]
+macro_rules! hook {
+    ($n:expr) => {{
+        let _ = &$n;
+        Err::<String, std::env::VarError>(std::env::VarError::NotPresent)
+    }};
+}
+#[cfg(feature = "testhooks")]
+#[allow(unused_macros)]
+macro_rules! hook_os {
+    ($n:expr) => {
+        std::env::var_os($n)
+    };
+}
+#[cfg(not(feature = "testhooks"))]
+#[allow(unused_macros)]
+macro_rules! hook_os {
+    ($n:expr) => {{
+        let _ = &$n;
+        None::<std::ffi::OsString>
+    }};
+}
+
 mod app;
 mod data;
 mod doc;
@@ -12,6 +59,7 @@ mod rt;
 mod sandbox;
 mod theme;
 mod ui;
+
 
 use adw::prelude::*;
 use gtk::{gio, glib};
@@ -24,14 +72,18 @@ pub fn app_id() -> &'static str {
 }
 
 pub fn test_mode() -> bool {
+    if !cfg!(feature = "testhooks") {
+        return false;
+    }
     static T: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *T.get_or_init(|| std::env::var("DOCCTRL_TEST").map(|v| !v.is_empty() && v != "0").unwrap_or(false))
+    *T.get_or_init(|| hook!("DOCCTRL_TEST").map(|v| !v.is_empty() && v != "0").unwrap_or(false))
 }
 
-/// Debug output with DOCCTRL_DEBUG=1.
+/// Debug output with DOCCTRL_DEBUG=1 (only in builds with the `testhooks` feature).
+#[cfg(feature = "testhooks")]
 pub fn debug(msg: &str) {
     static D: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    if *D.get_or_init(|| std::env::var_os("DOCCTRL_DEBUG").is_some()) {
+    if *D.get_or_init(|| hook_os!("DOCCTRL_DEBUG").is_some()) {
         eprintln!("docctrl: {msg}");
     }
 }

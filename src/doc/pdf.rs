@@ -914,7 +914,7 @@ mod tests {
 
     /// The synthetic documents (scripts/make-test-docs.py) in DOCCTRL_TEST_DOCS.
     fn docs() -> Option<PathBuf> {
-        std::env::var_os("DOCCTRL_TEST_DOCS").map(PathBuf::from)
+        hook_os!("DOCCTRL_TEST_DOCS").map(PathBuf::from)
     }
 
     fn block<T>(f: impl std::future::Future<Output = T>) -> T {
@@ -1045,8 +1045,8 @@ mod stress {
     /// (each with its own copy): what the reader does all the time.
     #[test]
     fn render_while_reading_text() {
-        let Some(d) = std::env::var_os("DOCCTRL_TEST_DOCS").map(PathBuf::from) else { return };
-        let Ok(name) = std::env::var("DOCCTRL_STRESS") else { return };
+        let Some(d) = hook_os!("DOCCTRL_TEST_DOCS").map(PathBuf::from) else { return };
+        let Ok(name) = hook!("DOCCTRL_STRESS") else { return };
         let o = open_all(&Src::File(d.join(name)), None, 1).expect("opens");
         let n = o.sizes.len();
         let (pool, rx) = pool::Pool::new(o.renderers);

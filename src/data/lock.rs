@@ -219,7 +219,7 @@ pub async fn unlock_with_pin(pin: String) -> PinResult {
     let fails = st.failed;
     save_state(&st);
     let t0 = std::time::Instant::now();
-    let dbg = std::env::var_os("DOCCTRL_DEBUG").is_some();
+    let dbg = cfg!(feature = "testhooks") && hook_os!("DOCCTRL_DEBUG").is_some();
     let Some(file) = kr_get("vault").await.and_then(|b| serde_json::from_slice::<VaultFile>(&b).ok()) else { return PinResult::Wrong };
     if dbg {
         eprintln!("vault read in {:?}", t0.elapsed());

@@ -17,7 +17,8 @@ fn sheet(r: &Reader, stack: &adw::ViewStack) -> adw::Dialog {
     let d = adw::Dialog::builder().content_width(520).content_height(640).title(t("Contents")).build();
     let tv = adw::ToolbarView::new();
     let hb = adw::HeaderBar::new();
-    let sw = adw::ViewSwitcher::builder().stack(stack).policy(adw::ViewSwitcherPolicy::Wide).build();
+    // Icon above its name: the three names fit a phone in every language.
+    let sw = adw::ViewSwitcher::builder().stack(stack).policy(adw::ViewSwitcherPolicy::Narrow).build();
     hb.set_title_widget(Some(&sw));
     tv.add_top_bar(&hb);
     tv.set_content(Some(stack));

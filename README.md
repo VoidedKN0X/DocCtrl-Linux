@@ -63,7 +63,7 @@ Part of the Ctrl series by VKNXWorks, in the Ctrl Tonal look with a slate accent
 - **Settings backup:** save and restore DocCtrl's settings as a JSON file (never the PIN, keys,
   recents or bookmarks; privacy settings only get stricter)
 - **Look:** theme System / Light / Dark / Black, colour from the wallpaper (the phone's accent) on by
-  default, reduce transparency; the floating tab bar, 28-pixel cards and the 20-pixel gutters of the
+  default, reduce transparency; the floating tab bar over a blur of what scrolls under it, 28-pixel cards and the 20-pixel gutters of the
   Ctrl series; the phone's own fonts
 - English, Dutch, French and German
 
@@ -101,36 +101,9 @@ It installs into `~/.local` (no root). Open DocCtrl from the app grid (long-pres
 **Library**), or open a document with it from another app. To make it your PDF viewer, use Settings >
 Default app. Fingerprint unlock needs fprintd with an enrolled finger.
 
-## Build
+## Building
 
-On a PC, cross-compiled for the phone (nothing is built on the phone):
-
-```sh
-scripts/make-sysroot.sh                          # once: the phone's libraries (Alpine aarch64)
-scripts/build-phone.sh --release                 # cross-build for the phone
-scripts/make-release.sh                          # the release tarball
-PHONE=user@172.16.42.1 scripts/install-phone.sh  # build and install into the phone's ~/.local
-python3 -I scripts/make-test-docs.py /tmp/dc     # synthetic test documents (PDFs, EPUB, CBZ, PNG)
-DOCCTRL_TEST_DOCS=/tmp/dc cargo test             # unit tests, and end to end on those documents
-DOCCTRL_TEST_MIME=1 cargo test becomes_default   # setting the default app, in a test folder
-python3 -I scripts/make-icon.py data/icons/com.vknxworks.DocCtrl.png   # the app icon
-python3 -I scripts/i18n.py table . scripts/i18n-res  # translation tables (data/i18n/manual-*.json)
-sh scripts/gresource.sh                          # the resource list after adding an icon
-```
-
-The tests also check that several render workers can draw one document at the same time (with
-`embedded.pdf`, made with `pdftocairo -pdf large.pdf embedded.pdf`, fonts embedded too).
-
-For checking on a device: `DOCCTRL_TEST=1` runs as its own app (`com.vknxworks.DocCtrl.Test`) with its
-own keyring items, next to a DocCtrl that's already open; `DOCCTRL_DATA=<dir>` keeps recents, settings,
-thumbnails and the lock state in a test folder; `DOCCTRL_TAB=library|recent` and
-`DOCCTRL_PAGE=you|settings|settings:end|lockon|lockoff|library|open:<file>` open a screen;
-`DOCCTRL_READER=<step>,<step>…` runs steps in the document opened (`goto:<n>`, `search:<text>`,
-`outline`, `bookmarks`, `pages`, `props`, `present`, `night`, `sepia`, `rotate`, `single`,
-`zoom:<x>`, `select`, `link[:web|script]`, `form:<n>`, `tapnote`, `tapfield`, `tap:<x>/<y>`,
-`dtap:<x>/<y>`, `menu`, `openwith`, `back`, and `fly:<seconds>`, which flies through the document and
-prints how smooth it was); `DOCCTRL_PASSWORD` fills in a password, `DOCCTRL_PIN` enters a PIN,
-`DOCCTRL_AUTO=ok` answers the next question, `DOCCTRL_DEBUG=1` prints what happens.
+See [DEVELOPMENT.md](DEVELOPMENT.md) for building from source.
 
 ## Licence
 
@@ -150,5 +123,4 @@ shows when GTK finds a printer, and network printers that GTK would reach direct
 aren't reachable from inside the namespace. **Signing PDFs:** poppler shows signature fields but DocCtrl
 can't sign. **Rendering EPUB styles exactly:** there's no web engine, so a book's CSS (fonts, colours,
 page layout) is replaced by DocCtrl's own clean text layout. **CBR comics** need libarchive's RAR
-reader (RAR 5 archives with solid compression may not open). **A background blur under the tab bar:**
-GTK can't blur what lies under a widget, so the bar is see-through without blur.
+reader (RAR 5 archives with solid compression may not open).

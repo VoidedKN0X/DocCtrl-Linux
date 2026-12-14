@@ -239,7 +239,7 @@ mod docs {
     /// 7-zip .cb7 and a tar .cbt).
     #[test]
     fn comics() {
-        let Some(d) = std::env::var_os("DOCCTRL_TEST_DOCS").map(PathBuf::from) else { return };
+        let Some(d) = hook_os!("DOCCTRL_TEST_DOCS").map(PathBuf::from) else { return };
         for name in ["comic.cbz", "comic.cb7", "comic.cbt"] {
             let p = d.join(name);
             if !p.exists() {
@@ -254,5 +254,30 @@ mod docs {
         }
         let (_, s) = open_image(&d.join("picture.png")).unwrap();
         assert_eq!(s, vec![(1200.0, 800.0)]);
+    }
+}
+
+#[cfg(test)]
+mod fuzz {
+    /// Picture headers cut short or made up: the size reader gives up, never panics.
+    #[test]
+    fn broken_headers_never_panic() {
+        let mut x: u64 = 0x1234_5678_9abc_def1;
+        let heads: [&[u8]; 5] = [b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\x01\0\0\0\x01\0", b"\xff\xd8\xff\xc0\0\x11\x08\x01\0\x01\0", b"GIF89a\x01\0\x01\0", b"RIFF\0\0\0\0WEBPVP8X", b"BM\0\0\0\0\0\0\0\0"];
+        for round in 0..20000 {
+            let mut b = heads[round % heads.len()].to_vec();
+            for _ in 0..round % 7 {
+                x ^= x << 13;
+                x ^= x >> 7;
+                x ^= x << 17;
+                let i = (x as usize) % (b.len() + 1);
+                if x % 3 == 0 {
+                    b.truncate(i);
+                } else {
+                    b.insert(i, (x >> 8) as u8);
+                }
+            }
+            let _ = super::size_of(&b);
+        }
     }
 }

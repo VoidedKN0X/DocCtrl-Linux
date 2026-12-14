@@ -281,9 +281,11 @@ fn percent_decode(s: &str) -> String {
     let mut out = Vec::with_capacity(b.len());
     let mut i = 0;
     while i < b.len() {
+        // Bytes, not a slice of the text: "%a" before a non-ASCII letter must not split it.
         if b[i] == b'%' && i + 2 < b.len() {
-            if let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
-                out.push(v);
+            let hex = |c: u8| (c as char).to_digit(16);
+            if let (Some(h), Some(l)) = (hex(b[i + 1]), hex(b[i + 2])) {
+                out.push((h * 16 + l) as u8);
                 i += 3;
                 continue;
             }
@@ -763,7 +765,7 @@ mod tests {
 mod book {
     #[test]
     fn test_book() {
-        let Some(d) = std::env::var_os("DOCCTRL_TEST_DOCS").map(std::path::PathBuf::from) else { return };
+        let Some(d) = hook_os!("DOCCTRL_TEST_DOCS").map(std::path::PathBuf::from) else { return };
         let b = super::open(&d.join("book.epub")).expect("opens");
         assert_eq!(b.title, "The Test Book");
         assert_eq!(b.author, "Alex Example");
@@ -773,5 +775,85 @@ mod book {
         assert!(b.pictures.contains_key("OEBPS/images/cover.png"));
         assert_eq!(b.locate("OEBPS/text/ch3.xhtml#c3"), Some((2, 0)));
         assert_eq!(b.chapter_title(1), "Chapter 2");
+    }
+}
+
+#[cfg(test)]
+mod fuzz {
+    //! Broken and hostile book text: every parser must give up gracefully, never panic.
+    use super::*;
+
+    struct Rng(u64);
+    impl Rng {
+        fn next(&mut self) -> u64 {
+            self.0 ^= self.0 << 13;
+            self.0 ^= self.0 >> 7;
+            self.0 ^= self.0 << 17;
+            self.0
+        }
+        fn below(&mut self, n: usize) -> usize {
+            (self.next() % n.max(1) as u64) as usize
+        }
+    }
+
+    const SEEDS: [&str; 6] = [
+        r#"<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>T&amp;é</title></head><body><h1 id="a">Één</h1><p class="x">Tekst &hellip; &#233; &#x1F600; <a href="ch%C3%A92.xhtml#n1">link</a><img src="../img/a%20b.png" alt="é"/><br/></p><ol><li>één</li></ol><table><tr><td>1</td></tr></table></body></html>"#,
+        r#"<nav epub:type="toc"><ol><li><a href="text/ch1.xhtml">Één</a><ol><li><a href="text/ch1.xhtml#s">Sub</a></li></ol></li></ol></nav>"#,
+        r#"<ncx><navMap><navPoint id="n1" playOrder="1"><navLabel><text>Ch&amp;1</text></navLabel><content src="ch1.xhtml%23x"/><navPoint><navLabel><text>ж</text></navLabel><content src="../ch2.xhtml"/></navPoint></navPoint></navMap></ncx>"#,
+        "<p>日本語のテキスト<ruby>漢<rt>かん</rt></ruby>&nbsp;🙂 RTL: مرحبا</p>",
+        "<<<>>>&&&;;; <a href='x' b=\"y\" c=z d><!-- c --><![CDATA[ x ]]><?pi?>",
+        "%%%%e%9%zz%C3%%A9%a\u{e9}%\u{1F600}",
+    ];
+
+    fn mutate(r: &mut Rng, s: &str) -> String {
+        let mut c: Vec<char> = s.chars().collect();
+        for _ in 0..1 + r.below(8) {
+            let i = r.below(c.len() + 1);
+            match r.below(6) {
+                0 if !c.is_empty() => {
+                    c.remove(i.min(c.len() - 1));
+                }
+                1 => c.insert(i, ['<', '>', '&', ';', '%', '"', '\'', '/', '=', '#', 'é', '😀', 'ж', '\0'][r.below(14)]),
+                2 => {
+                    let cut = r.below(c.len() + 1);
+                    c.truncate(cut);
+                }
+                3 if !c.is_empty() => {
+                    let j = r.below(c.len());
+                    let k = (j + r.below(40)).min(c.len());
+                    let dup: Vec<char> = c[j..k].to_vec();
+                    for (n, ch) in dup.into_iter().enumerate() {
+                        c.insert((i + n).min(c.len()), ch);
+                    }
+                }
+                4 => {
+                    for _ in 0..r.below(300) {
+                        c.insert(i.min(c.len()), '<');
+                    }
+                }
+                _ => c.insert(i, char::from_u32(r.next() as u32 % 0x30000).unwrap_or('?')),
+            }
+        }
+        c.into_iter().collect()
+    }
+
+    #[test]
+    fn hostile_text_never_panics() {
+        let mut r = Rng(0x5eed_1234_abcd_0001);
+        let index = |h: &str| if h.len() % 3 == 0 { Some(h.len() % 5) } else { None };
+        for round in 0..6000 {
+            let seed = SEEDS[round % SEEDS.len()];
+            let s = mutate(&mut r, seed);
+            let _ = unescape(&s);
+            let _ = tokens(&s);
+            let _ = attrs(&s);
+            let _ = chapter("OEBPS/text/ch1.xhtml", &s);
+            let _ = resolve("OEBPS/text/ch1.xhtml", &s);
+            let _ = resolve(&s, "../x.xhtml#a");
+            let _ = percent_decode(&s);
+            let _ = nav_toc("OEBPS/nav.xhtml", &s, &index);
+            let _ = ncx_toc("OEBPS/toc.ncx", &s, &index);
+        }
+        assert_eq!(percent_decode("%a\u{e9}%C3%A9"), "%a\u{e9}\u{e9}");
     }
 }
