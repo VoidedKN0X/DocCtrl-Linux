@@ -84,7 +84,10 @@ pub fn open(win: &Window, path: PathBuf, uri: String, name: String, temp: Option
         let p2 = path.clone();
         match rt::thread(move || crate::doc::epub::open(&p2)).await {
             Ok(book) => EpubView::build(&w, &np, path, uri, name, temp, book),
-            Err(_) => tv.set_content(Some(&message_view("dialog-warning-symbolic", &f("Couldn't open {name}", &[("name", &name)]), Some(t("The file is damaged or isn't a kind DocCtrl can read.")), None))),
+            Err(e) => {
+                let body = if e == crate::doc::epub::INCOMPLETE { t("This book is incomplete: the file ends too early or part of it is damaged, for example after a download that stopped. Get the book again.") } else { t("The file is damaged or isn't a kind DocCtrl can read.") };
+                tv.set_content(Some(&message_view("dialog-warning-symbolic", &f("Couldn't open {name}", &[("name", &name)]), Some(body), None)))
+            }
         }
     });
 }

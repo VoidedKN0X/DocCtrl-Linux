@@ -594,12 +594,15 @@ fn ncx_toc(base: &str, xml: &str, index: &dyn Fn(&str) -> Option<usize>) -> Vec<
     out
 }
 
+/// The error of [open] for a book that is cut off or corrupt part-way.
+pub const INCOMPLETE: &str = "incomplete";
+
 pub fn open(path: &Path) -> Result<Book, String> {
     // Every text file in one pass, pictures as well (up to a limit).
     let mut files: HashMap<String, Vec<u8>> = HashMap::new();
     let mut pictures: HashMap<String, Vec<u8>> = HashMap::new();
     let mut picture_bytes = 0;
-    let ok = archive::walk(path, |name, e| {
+    let (ok, damaged) = archive::walk_checked(path, |name, e| {
         let lower = name.to_ascii_lowercase();
         let picture = [".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp"].iter().any(|x| lower.ends_with(x));
         if picture {
@@ -615,6 +618,10 @@ pub fn open(path: &Path) -> Result<Book, String> {
     });
     if !ok {
         return Err(String::new());
+    }
+    // Cut off (a download that stopped) or corrupt: chapters would be missing or blank.
+    if damaged {
+        return Err(INCOMPLETE.to_string());
     }
     let text = |n: &str| files.get(n).map(|b| String::from_utf8_lossy(b).to_string());
     let container = text("META-INF/container.xml").ok_or_else(String::new)?;
@@ -775,6 +782,28 @@ mod book {
         assert!(b.pictures.contains_key("OEBPS/images/cover.png"));
         assert_eq!(b.locate("OEBPS/text/ch3.xhtml#c3"), Some((2, 0)));
         assert_eq!(b.chapter_title(1), "Chapter 2");
+    }
+
+    /// A book cut off anywhere (a stopped download) never opens as blank or missing chapters.
+    #[test]
+    fn truncated_book() {
+        let Some(d) = hook_os!("DOCCTRL_TEST_DOCS").map(std::path::PathBuf::from) else { return };
+        let full = std::fs::read(d.join("book.epub")).unwrap();
+        let dir = std::env::temp_dir().join(format!("docctrl-trunc-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = dir.join("cut.epub");
+        for cut in (40..full.len()).step_by(97) {
+            std::fs::write(&p, &full[..cut]).unwrap();
+            match super::open(&p) {
+                Err(_) => {}
+                Ok(b) => {
+                    // Only possible when everything the book needs came before the cut.
+                    assert_eq!(b.chapters.len(), 3, "cut at {cut}");
+                    assert!(b.chapters.iter().all(|c| !c.blocks.is_empty()), "cut at {cut}");
+                }
+            }
+        }
+        std::fs::remove_dir_all(&dir).ok();
     }
 }
 

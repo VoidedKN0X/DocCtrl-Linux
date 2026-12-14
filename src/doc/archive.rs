@@ -24,6 +24,7 @@ unsafe extern "C" {
 }
 
 const OK: c_int = 0;
+const EOF: c_int = 1;
 const WARN: c_int = -20;
 const S_IFREG: libc::mode_t = 0o100000;
 
@@ -54,6 +55,8 @@ fn open(path: &Path) -> Option<Reader> {
 /// An entry being read: its data, up to a limit.
 pub struct Entry<'a> {
     r: &'a Reader,
+    /// Reading the data failed part-way (a cut-off or corrupt archive).
+    failed: &'a std::cell::Cell<bool>,
 }
 
 impl Entry<'_> {
@@ -64,7 +67,11 @@ impl Entry<'_> {
         while out.len() < max {
             let want = buf.len().min(max - out.len());
             let n = unsafe { archive_read_data(self.r.0, buf.as_mut_ptr() as *mut c_void, want) };
-            if n <= 0 {
+            if n < 0 {
+                self.failed.set(true);
+                break;
+            }
+            if n == 0 {
                 break;
             }
             out.extend_from_slice(&buf[..n as usize]);
@@ -75,14 +82,22 @@ impl Entry<'_> {
 
 /// Goes through the regular files in the archive in their stored order; [f] gets each name and
 /// can read it, and returns false to stop. False when the archive can't be read at all.
-pub fn walk(path: &Path, mut f: impl FnMut(&str, &mut Entry) -> bool) -> bool {
-    let Some(r) = open(path) else { return false };
+pub fn walk(path: &Path, f: impl FnMut(&str, &mut Entry) -> bool) -> bool {
+    walk_checked(path, f).0
+}
+
+/// [walk], and whether the archive turned out damaged on the way (cut off, or an entry that can't be
+/// read to its end): (readable at all, damaged).
+pub fn walk_checked(path: &Path, mut f: impl FnMut(&str, &mut Entry) -> bool) -> (bool, bool) {
+    let Some(r) = open(path) else { return (false, false) };
+    let failed = std::cell::Cell::new(false);
     let mut any = false;
     loop {
         let mut e: *mut archive_entry = std::ptr::null_mut();
         let rc = unsafe { archive_read_next_header(r.0, &mut e) };
         if rc != OK && rc != WARN {
-            return any;
+            // Anything but the regular end: the archive stops early.
+            return (any, failed.get() || (any && rc != EOF));
         }
         any = true;
         if unsafe { archive_entry_filetype(e) } & 0o170000 != S_IFREG {
@@ -96,9 +111,9 @@ pub fn walk(path: &Path, mut f: impl FnMut(&str, &mut Entry) -> bool) -> bool {
             continue;
         }
         let name = unsafe { CStr::from_ptr(p) }.to_string_lossy().to_string();
-        let mut entry = Entry { r: &r };
+        let mut entry = Entry { r: &r, failed: &failed };
         if !f(&name, &mut entry) {
-            return true;
+            return (true, failed.get());
         }
     }
 }
