@@ -20,6 +20,11 @@ python3 -I scripts/i18n.py table . scripts/i18n-res  # translation tables (data/
 sh scripts/gresource.sh                          # the resource list after adding an icon
 ```
 
+Releases are built by GitHub Actions, not on the PC (`.github/workflows/ci.yml`): bump `version` in
+`Cargo.toml`, write the release note as the commit message's body, push to main. The tests run first;
+then `scripts/make-release.sh` builds the tarball natively on aarch64 in Alpine edge, and the release is
+published with the tarball, its SHA-256 and a build attestation.
+
 The tests also check that several render workers can draw one document at the same time (with
 `embedded.pdf`, made with `pdftocairo -pdf large.pdf embedded.pdf`, fonts embedded too).
 

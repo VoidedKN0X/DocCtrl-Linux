@@ -1,5 +1,7 @@
 # DocCtrl for Linux phones
 
+[![Tests](https://github.com/VoidedKN0X/DocCtrl-Linux/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/VoidedKN0X/DocCtrl-Linux/actions/workflows/ci.yml)
+
 **A private, offline viewer for PDFs, e-books and comics, for postmarketOS / Phosh.**
 
 DocCtrl is a native document viewer written in Rust with GTK 4 and libadwaita (no web view, no
@@ -110,6 +112,14 @@ sh install.sh
 It installs into `~/.local` (no root). Open DocCtrl from the app grid (long-press its icon for
 **Library**), or open a document with it from another app. To make it your PDF viewer, use Settings >
 Default app. Fingerprint unlock needs fprintd with an enrolled finger.
+
+**Built by GitHub, not on a personal computer.** Releases are built by [GitHub Actions](.github/workflows/ci.yml)
+from the code in this repository, natively on aarch64 in Alpine edge, after the tests pass; the job that
+builds has no secrets and the job that publishes runs none of the app's code.
+
+**Check a download.** Compare `sha256sum DocCtrl-Linux-<version>-aarch64-alpine.tar.gz` with the SHA-256 in
+the release notes, and check where it was built with the [GitHub CLI](https://cli.github.com/):
+`gh attestation verify DocCtrl-Linux-<version>-aarch64-alpine.tar.gz -R VoidedKN0X/DocCtrl-Linux`.
 
 ## Building
 
