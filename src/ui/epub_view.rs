@@ -36,9 +36,10 @@ fn apply_font() {
     let s = settings::load();
     let Some(display) = gdk::Display::default() else { return };
     let css = format!(
-        "textview.book {{ font-family: {}; font-size: {}px; }}",
+        "textview.book {{ font-family: {}; font-size: {}pt; }}",
         if s.serif { "serif" } else { "sans-serif" },
-        (17.0 * s.text_size as f64 / 100.0).round()
+        // 17 px at 100 %, in pt so the phone's text size setting counts too.
+        (17.0 * 0.75 * s.text_size as f64 / 100.0 * 4.0).round() / 4.0
     );
     FONT.with(|p| {
         let mut p = p.borrow_mut();

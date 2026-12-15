@@ -108,8 +108,10 @@ fn build(win: &Window, col: &gtk::Box) {
     let g = group(Some(t("Library")), None);
     g.add(&switch_row(t("Documents and Downloads"), Some(t("Your Documents and Downloads folders and everything in them")), Some("folder-documents-symbolic"), s.use_xdg_folders, |on| set(|s| s.use_xdg_folders = on)));
     let w = win.clone();
-    let folders = nav_row(t("Library folders"), Some(t("Other folders with documents, e-books or comics")), Some("folder-symbolic"), move || folders_sheet(&w));
+    // The count, then the chevron.
+    let folders = action_row(t("Library folders"), Some(t("Other folders with documents, e-books or comics")), Some("folder-symbolic"), move || folders_sheet(&w));
     folders.add_suffix(&gtk::Label::builder().label(s.extra_folders.len().to_string()).css_classes(["mono", "dim-label"]).build());
+    folders.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
     g.add(&folders);
     col.append(&g);
 
