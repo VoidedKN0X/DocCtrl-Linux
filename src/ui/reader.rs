@@ -145,7 +145,7 @@ fn open_paged(win: &Window, kind: Kind, path: PathBuf, uri: String, name: String
     let bar = BackBar::new(&name, None);
     tv.add_top_bar(&bar.hb);
     tv.set_content(Some(&spinner()));
-    let np = adw::NavigationPage::builder().title(&name).tag("reader").child(&tv).build();
+    let np = adw::NavigationPage::builder().title(&name).child(&tv).build();
     win.push(&np);
     let ctx = Rc::new((win.clone(), kind, path, uri, name, temp, page, np, tv));
     attempt(ctx, None);

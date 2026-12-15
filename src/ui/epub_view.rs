@@ -78,7 +78,7 @@ pub fn open(win: &Window, path: PathBuf, uri: String, name: String, temp: Option
     let tv = adw::ToolbarView::new();
     tv.add_top_bar(&BackBar::new(&name, None).hb);
     tv.set_content(Some(&spinner()));
-    let np = adw::NavigationPage::builder().title(&name).tag("reader").child(&tv).build();
+    let np = adw::NavigationPage::builder().title(&name).child(&tv).build();
     win.push(&np);
     let w = win.clone();
     rt::spawn_local(async move {
