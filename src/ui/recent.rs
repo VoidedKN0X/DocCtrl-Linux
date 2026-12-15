@@ -128,7 +128,7 @@ fn build(win: &Window, col: &gtk::Box) {
     col.append(&tab_title(t("Recent"), &[open.upcast()]));
     let body = column();
     body.set_margin_top(0);
-    body.set_margin_bottom(110);
+    body.set_margin_bottom(98);
     col.append(&body);
     let s = settings::load();
     if !s.remember_recents {
