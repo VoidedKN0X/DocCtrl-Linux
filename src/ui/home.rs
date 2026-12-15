@@ -169,5 +169,23 @@ pub fn page(win: &Window) -> adw::NavigationPage {
             gtk::glib::ControlFlow::Break
         });
     }
+    // DOCCTRL_TEST_SOAK=<secs> (test builds): every few seconds the next tab or screen, for long runs;
+    // DOCCTRL_TEST_DOCS=<folder>: its documents are opened in turn too.
+    #[cfg(feature = "testhooks")]
+    {
+        let mut steps: Vec<crate::ui::soak::Step> = vec![];
+        for t in ["recent", "library", "you", "settings", "settings:end"] {
+            let w = win.clone();
+            steps.push((t, Rc::new(move || if t == "recent" || t == "library" { w.select_tab(t) } else { crate::ui::you::open_named(&w, t) })));
+        }
+        let mut docs: Vec<String> = std::env::var("DOCCTRL_TEST_DOCS").ok().and_then(|d| std::fs::read_dir(d).ok()).into_iter().flatten().flatten().map(|e| e.path().to_string_lossy().into_owned()).collect();
+        docs.sort();
+        for d in docs {
+            let w = win.clone();
+            let name: &'static str = Box::leak(format!("open:{d}").into_boxed_str());
+            steps.push((name, Rc::new(move || crate::ui::you::open_named(&w, name))));
+        }
+        crate::ui::soak::start(win.widget(), "DOCCTRL_TEST_SOAK", "DOCCTRL_TEST_FONT", steps);
+    }
     adw::NavigationPage::builder().title("DocCtrl").tag("home").child(&overlay).build()
 }

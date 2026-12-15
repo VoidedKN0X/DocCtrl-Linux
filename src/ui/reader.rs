@@ -321,7 +321,8 @@ impl Reader {
         let titles = vbox(0);
         titles.set_valign(gtk::Align::Center);
         let title = gtk::Label::builder().label(name).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::Middle).css_classes(["reader-title"]).build();
-        let subtitle = gtk::Label::builder().label("").xalign(0.0).css_classes(["mono", "dim-label"]).build();
+        // Ellipsized: "Pagina 1 van 12 · …" at large text in Dutch or German widened the bar past the window.
+        let subtitle = gtk::Label::builder().label("").xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["mono", "dim-label"]).build();
         titles.append(&title);
         titles.append(&subtitle);
         titles.set_hexpand(true);

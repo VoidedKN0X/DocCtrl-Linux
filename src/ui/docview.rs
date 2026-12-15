@@ -205,7 +205,7 @@ mod imp {
                 r.unlisten(id);
             }
             for (a, h) in self.handlers.borrow_mut().drain(..) {
-                a.disconnect(h);
+                super::disconnect_adj(&a, h);
             }
         }
     }
@@ -313,7 +313,7 @@ impl DocView {
             let mut hs = imp.handlers.borrow_mut();
             if let Some(i) = hs.iter().position(|(a, _)| a == old) {
                 let (a, h) = hs.remove(i);
-                a.disconnect(h);
+                disconnect_adj(&a, h);
             }
         }
         if let Some(a) = &adj {
@@ -1273,5 +1273,16 @@ mod tests {
         assert!(black.iter().all(|v| (*v - 0.94).abs() < 0.01));
         let red = apply([1.0, 0.0, 0.0]);
         assert!(red[0] > red[1] && red[0] > red[2], "{red:?}");
+    }
+}
+
+/// Disconnects `h` from `a` unless it's gone already (a closed screen's adjustments lose their
+/// handlers when the screen is freed, release.rs).
+fn disconnect_adj(a: &gtk::Adjustment, h: glib::SignalHandlerId) {
+    use glib::translate::ToGlibPtr;
+    let ptr: *mut glib::gobject_ffi::GObject = a.upcast_ref::<glib::Object>().to_glib_none().0;
+    // SAFETY: a live object and a handler id it was given.
+    if unsafe { glib::gobject_ffi::g_signal_handler_is_connected(ptr, h.as_raw()) } != 0 {
+        a.disconnect(h);
     }
 }

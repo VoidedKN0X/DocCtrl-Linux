@@ -17,8 +17,11 @@ pub mod print;
 pub mod props;
 pub mod reader;
 pub mod recent;
+pub mod release;
 pub mod render;
 pub mod settings;
+#[cfg(feature = "testhooks")]
+pub mod soak;
 pub mod util;
 pub mod widgets;
 pub mod window;

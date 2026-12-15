@@ -26,7 +26,8 @@ The tests also check that several render workers can draw one document at the sa
 Test hooks exist only in builds with the `testhooks` cargo feature (off by default, never in a
 release): `scripts/build-phone.sh --release --features testhooks`, `cargo test --features testhooks`.
 For checking on a device: `DOCCTRL_TEST=1` runs as its own app (`com.vknxworks.DocCtrl.Test`) with its
-own keyring items, next to a DocCtrl that's already open; `DOCCTRL_DATA=<dir>` keeps recents, settings,
+own keyring items, next to a DocCtrl that's already open; `DOCCTRL_NETWORK=1` runs it without its network namespace;
+`DOCCTRL_DATA=<dir>` keeps recents, settings,
 thumbnails and the lock state in a test folder; `DOCCTRL_TAB=library|recent` and
 `DOCCTRL_PAGE=you|settings|settings:end|lockon|lockoff|library|open:<file>` open a screen;
 `DOCCTRL_READER=<step>,<step>…` runs steps in the document opened (`goto:<n>`, `search:<text>`,
@@ -41,3 +42,12 @@ prints how smooth it was); `DOCCTRL_PASSWORD` fills in a password, `DOCCTRL_PIN`
 
 `CTRL_FONT_SCALE=1.25` scales every text as the phone's text size setting would (GtkSettings gtk-xft-dpi), for
 checking layouts with large text.
+
+### Long runs and large text (test builds)
+
+`DOCCTRL_TEST_SOAK=5` goes back to the first screen and opens the next screen every 5 s, round and round
+(`DOCCTRL_TEST_SOAK_ONLY=a,b` only those steps; `blank` is a plain page to compare with);
+`DOCCTRL_TEST_DOCS=<folder>` adds opening each document in it. `DOCCTRL_TEST_FONT=1.25` or
+`CTRL_FONT_SCALE=1.25` scales text like the system's text size and prints `TEST overflow` lines for anything
+wider than the window. `CTRL_TEST_RELEASE=1` reports whether closed screens are freed (release.rs).
+Run these in a private headless phoc (WLR_BACKENDS=headless, temp HOME/XDG, private D-Bus, throwaway keyring).

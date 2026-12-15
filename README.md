@@ -76,7 +76,7 @@ Part of the Ctrl series by VKNXWorks, in the Ctrl Tonal look with a slate accent
   session bus, Wayland and the keyring keep working because they are reached through files in
   `/run/user`. Programs started from the namespace would inherit it, so a tiny helper is forked off
   before the move and stays outside: it only starts the apps you choose (Open with, a web link you
-  allowed). Set `DOCCTRL_NETWORK=1` to run without the namespace (debugging)
+  allowed)
 - **No scripts:** poppler-glib has no JavaScript engine and DocCtrl never runs a document's scripts,
   launch actions or form calculations
 - Nothing is uploaded, scanned or indexed; there are no accounts, analytics or crash reports
