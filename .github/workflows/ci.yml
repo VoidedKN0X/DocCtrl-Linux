@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   tests:
-    uses: VoidedKN0X/ctrl-apk/.github/workflows/app-tests.yml@e083f08ab13edf48ed4a500f3c5feeb88181f400 # main
+    uses: VoidedKN0X/ctrl-apk/.github/workflows/app-tests.yml@637c57e2118e0790315b5bec9059e1b6b002ffa5 # main
     permissions:
       contents: read
     with:
@@ -34,10 +34,11 @@ jobs:
   release:
     needs: tests
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    uses: VoidedKN0X/ctrl-apk/.github/workflows/app-release.yml@e083f08ab13edf48ed4a500f3c5feeb88181f400 # main
+    uses: VoidedKN0X/ctrl-apk/.github/workflows/app-release.yml@637c57e2118e0790315b5bec9059e1b6b002ffa5 # main
     permissions:
       contents: write      # the release and its tag
       id-token: write      # signing the build provenance attestation
       attestations: write  # storing it
     with:
+      # poppler-glib (PDFs) and libarchive (comics, EPUB), linked in build.rs.
       packages: poppler-dev libarchive-dev
