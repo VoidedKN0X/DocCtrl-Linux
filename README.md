@@ -11,6 +11,14 @@ archives and pictures, fills in PDF forms and remembers where you were.
 
 Part of the Ctrl series by VKNXWorks, in the Ctrl Tonal look with a slate accent.
 
+## Screenshots
+
+<p>
+  <img src="data/screenshots/1-recent.png" width="200" alt="Recent documents with the page you were on">
+  <img src="data/screenshots/2-pdf.png" width="200" alt="Reading a PDF">
+  <img src="data/screenshots/3-e-book.png" width="200" alt="Reading an e-book">
+</p>
+
 ## Features
 
 - **PDFs** through poppler, the library the phone's own document viewers use

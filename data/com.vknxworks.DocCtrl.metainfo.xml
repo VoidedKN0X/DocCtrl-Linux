@@ -46,6 +46,24 @@
     <control>pointing</control>
     <internet>offline-only</internet>
   </supports>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/VoidedKN0X/DocCtrl-Linux/main/data/screenshots/1-recent.png</image>
+      <caption>Recent documents with the page you were on</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/DocCtrl-Linux/main/data/screenshots/2-pdf.png</image>
+      <caption>Reading a PDF</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/DocCtrl-Linux/main/data/screenshots/3-e-book.png</image>
+      <caption>Reading an e-book</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/DocCtrl-Linux/main/data/screenshots/4-library.png</image>
+      <caption>Your library of documents, e-books and comics</caption>
+    </screenshot>
+  </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
     <release version="1.0.1" date="2026-12-15">
