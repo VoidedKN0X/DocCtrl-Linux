@@ -49,17 +49,19 @@ fn when(ms: i64) -> String {
 
 /// The small picture of a document: its first page, or its kind's icon.
 pub fn thumb(uri: &str, kind: Kind) -> gtk::Widget {
-    let frame = gtk::Box::builder().css_classes(["doc-thumb"]).width_request(52).height_request(68).valign(gtk::Align::Center).overflow(gtk::Overflow::Hidden).build();
+    // A 52 × 68 frame; the page picture lies over it instead of sizing it (a picture asks for its
+    // texture's own size, which made the row's thumbnail as large as the page preview).
+    let frame = gtk::Overlay::builder().css_classes(["doc-thumb"]).halign(gtk::Align::Start).valign(gtk::Align::Center).overflow(gtk::Overflow::Hidden).build();
+    let space = gtk::Box::builder().width_request(52).height_request(68).build();
+    frame.set_child(Some(&space));
     let p = recents::thumb_path(uri);
     match gdk::Texture::from_filename(&p) {
         Ok(tex) => {
-            let pic = gtk::Picture::builder().paintable(&tex).content_fit(gtk::ContentFit::Cover).hexpand(true).build();
-            frame.append(&pic);
+            frame.add_overlay(&gtk::Picture::builder().paintable(&tex).content_fit(gtk::ContentFit::Cover).build());
         }
         Err(_) => {
             let i = icon(kind.icon(), 24, &["dim-label"]);
-            i.set_hexpand(true);
-            frame.append(&i);
+            frame.add_overlay(&i);
         }
     }
     frame.upcast()
@@ -82,7 +84,7 @@ fn row(win: &Window, r: &recents::Recent) -> gtk::Widget {
     col.set_valign(gtk::Align::Center);
     col.set_hexpand(true);
     let name = if r.name.is_empty() { gio::File::for_uri(&r.uri).basename().map(|b| b.to_string_lossy().to_string()).unwrap_or_default() } else { r.name.clone() };
-    col.append(&gtk::Label::builder().label(&name).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::Middle).css_classes(["recent-name"]).build());
+    col.append(&gtk::Label::builder().label(&name).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["recent-name"]).build());
     let gone = gio::File::for_uri(&r.uri).path().is_some_and(|p| !p.exists());
     let sub = if gone { t("No longer there").to_string() } else { format!("{} · {}", progress(r), when(r.opened)) };
     col.append(&gtk::Label::builder().label(&sub).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["mono", "dim-label"]).build());
