@@ -119,7 +119,8 @@ builds has no secrets and the job that publishes runs none of the app's code.
 
 **Check a download.** Compare `sha256sum DocCtrl-Linux-<version>-aarch64-alpine.tar.gz` with the SHA-256 in
 the release notes, and check where it was built with the [GitHub CLI](https://cli.github.com/):
-`gh attestation verify DocCtrl-Linux-<version>-aarch64-alpine.tar.gz -R VoidedKN0X/DocCtrl-Linux`.
+`gh attestation verify DocCtrl-Linux-<version>-aarch64-alpine.tar.gz -R VoidedKN0X/DocCtrl-Linux --signer-workflow VoidedKN0X/ctrl-apk/.github/workflows/app-release.yml`
+(the release workflow is shared by all Ctrl apps and lives in the Ctrl apk repository).
 
 ## Building
 
