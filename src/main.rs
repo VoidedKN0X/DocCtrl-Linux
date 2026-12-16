@@ -105,6 +105,7 @@ fn main() -> glib::ExitCode {
     app.connect_startup(|app| {
         app::set(app);
         events::init();
+        data::paths::clear_open_dir();
         if let Some(display) = gtk::gdk::Display::default() {
             gtk::IconTheme::for_display(&display).add_resource_path("/com/vknxworks/DocCtrl/icons");
         }

@@ -35,6 +35,20 @@ pub fn thumbs_dir() -> PathBuf {
     ensure(gtk::glib::user_cache_dir().join("docctrl").join("thumbs"))
 }
 
+/// Copies of documents that came from another app or a network place, kept only while they're
+/// open (ui/reader.rs).
+pub fn open_dir() -> PathBuf {
+    thumbs_dir().with_file_name("open")
+}
+
+/// Removes copies an earlier run left behind (it was killed, or the phone switched off): called
+/// once at startup, when nothing is open yet.
+pub fn clear_open_dir() {
+    for e in std::fs::read_dir(open_dir()).into_iter().flatten().flatten() {
+        let _ = std::fs::remove_file(e.path());
+    }
+}
+
 /// Writes through a temporary file, a sync and a rename, so a crash never leaves half a file.
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     use std::io::Write;

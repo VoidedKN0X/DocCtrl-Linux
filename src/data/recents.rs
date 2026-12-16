@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! Recent documents, each with the page you were on, its zoom, rotation and your bookmarks, in
-//! ~/.local/share/docctrl/recents.json, and a small picture of its first page in the cache. Nothing
-//! is written while "Remember recent documents" is off.
+//! ~/.local/share/docctrl/recents.json, and a small picture of its first page in the cache. Both
+//! are encrypted at rest ([sealed]), as on Android. Nothing is written while "Remember recent
+//! documents" is off.
 
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -9,7 +10,7 @@ use std::sync::Mutex;
 use serde::{Deserialize, Serialize};
 use sha2::Digest;
 
-use crate::data::paths;
+use crate::data::{paths, sealed};
 
 pub const MAX: usize = 200;
 
@@ -53,22 +54,63 @@ impl Default for Recent {
     }
 }
 
-static CACHE: Mutex<Option<Vec<Recent>>> = Mutex::new(None);
+struct Store {
+    list: Vec<Recent>,
+    /// The file is sealed and the keyring can't be reached: nothing is written until it opens.
+    locked: bool,
+    tried: std::time::Instant,
+}
+
+static CACHE: Mutex<Option<Store>> = Mutex::new(None);
 
 fn path() -> PathBuf {
     paths::files_dir().join("recents.json")
 }
 
-fn with<T>(f: impl FnOnce(&mut Vec<Recent>) -> T) -> T {
-    let mut c = CACHE.lock().unwrap();
-    if c.is_none() {
-        *c = Some(std::fs::read(path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default());
-    }
-    f(c.as_mut().unwrap())
+fn read_file() -> Store {
+    let (list, locked) = match sealed::read(&path()) {
+        sealed::Read::Data(b) => (serde_json::from_slice(&b).unwrap_or_default(), false),
+        sealed::Read::Missing => (vec![], false),
+        sealed::Read::Locked => (vec![], true),
+    };
+    Store { list, locked, tried: std::time::Instant::now() }
 }
 
-fn save(list: &[Recent]) {
-    let _ = paths::write_atomic(&path(), &serde_json::to_vec(list).unwrap_or_default());
+fn store<T>(f: impl FnOnce(&mut Store) -> T) -> T {
+    let mut c = CACHE.lock().unwrap();
+    let s = c.get_or_insert_with(read_file);
+    // The keyring may answer by now: what's on disk comes back, and what was opened meanwhile
+    // (kept in memory only) goes on top.
+    if s.locked && s.tried.elapsed() > std::time::Duration::from_secs(30) {
+        let mut fresh = read_file();
+        if !fresh.locked {
+            fresh.list.retain(|r| !s.list.iter().any(|m| m.uri == r.uri));
+            fresh.list.append(&mut s.list);
+        } else {
+            fresh.list = std::mem::take(&mut s.list);
+        }
+        *s = fresh;
+    }
+    f(s)
+}
+
+fn with<T>(f: impl FnOnce(&mut Vec<Recent>) -> T) -> T {
+    store(|s| f(&mut s.list))
+}
+
+/// Changes the list and writes it (not while the file on disk can't be opened: see [sealed]).
+fn change(f: impl FnOnce(&mut Vec<Recent>)) {
+    store(|s| {
+        f(&mut s.list);
+        if s.locked {
+            return;
+        }
+        if s.list.is_empty() {
+            sealed::delete(&path());
+        } else {
+            let _ = sealed::write(&path(), &serde_json::to_vec(&s.list).unwrap_or_default());
+        }
+    });
 }
 
 /// Most recently opened first.
@@ -89,7 +131,7 @@ pub fn update(uri: &str, f: impl FnOnce(&mut Recent)) {
     if !crate::data::settings::load().remember_recents {
         return;
     }
-    with(|l| {
+    change(|l| {
         let i = match l.iter().position(|r| r.uri == uri) {
             Some(i) => i,
             None => {
@@ -105,23 +147,20 @@ pub fn update(uri: &str, f: impl FnOnce(&mut Recent)) {
                 let _ = std::fs::remove_file(thumb_path(&gone.uri));
             }
         }
-        save(l);
     });
 }
 
 pub fn remove(uri: &str) {
-    with(|l| {
-        l.retain(|r| r.uri != uri);
-        save(l);
-    });
+    change(|l| l.retain(|r| r.uri != uri));
     let _ = std::fs::remove_file(thumb_path(uri));
 }
 
 /// Forgets every recent document, place, bookmark and thumbnail.
 pub fn clear_all() {
-    with(|l| {
-        l.clear();
-        save(l);
+    store(|s| {
+        s.list.clear();
+        s.locked = false;
+        sealed::delete(&path());
     });
     if let Ok(rd) = std::fs::read_dir(paths::thumbs_dir()) {
         for e in rd.flatten() {
@@ -135,6 +174,19 @@ pub fn thumb_path(uri: &str) -> PathBuf {
     let h = sha2::Sha256::digest(uri.as_bytes());
     let name: String = h.iter().take(12).map(|b| format!("{b:02x}")).collect();
     paths::thumbs_dir().join(format!("{name}.png"))
+}
+
+/// Stores the first page's picture for [uri] (PNG bytes), sealed like the list.
+pub fn save_thumb(uri: &str, png: &[u8]) -> bool {
+    sealed::write(&thumb_path(uri), png).is_ok()
+}
+
+/// The first page's picture for [uri] (PNG bytes). One from before encryption is sealed on the way.
+pub fn load_thumb(uri: &str) -> Option<Vec<u8>> {
+    match sealed::read(&thumb_path(uri)) {
+        sealed::Read::Data(b) => Some(b),
+        _ => None,
+    }
 }
 
 #[cfg(test)]
@@ -154,10 +206,47 @@ mod tests {
         assert_eq!(get("file:///a.pdf").unwrap().page, 4);
         remove("file:///b.pdf");
         assert_eq!(list().len(), 1);
-        let back: Vec<Recent> = serde_json::from_slice(&std::fs::read(path()).unwrap()).unwrap();
+        // On disk it's sealed: no document names in the file.
+        let disk = std::fs::read(path()).unwrap();
+        assert!(sealed::is_sealed(&disk));
+        assert!(!disk.windows(5).any(|w| w == b"a.pdf"));
+        let sealed::Read::Data(plain) = sealed::read(&path()) else { panic!("recents don't open") };
+        let back: Vec<Recent> = serde_json::from_slice(&plain).unwrap();
         assert_eq!(back[0].page, 4);
+        // The first page's picture too.
+        assert!(save_thumb("file:///a.pdf", b"\x89PNG picture"));
+        assert!(sealed::is_sealed(&std::fs::read(thumb_path("file:///a.pdf")).unwrap()));
+        assert_eq!(load_thumb("file:///a.pdf").as_deref(), Some(&b"\x89PNG picture"[..]));
+
+        // A list and a picture from before encryption are read, and sealed in place.
+        *CACHE.lock().unwrap() = None;
+        std::fs::write(path(), br#"[{"uri":"file:///old.pdf","name":"old.pdf","page":7,"opened":5,"bookmarks":[{"page":2,"title":"Here","created":1}]}]"#).unwrap();
+        std::fs::write(thumb_path("file:///old.pdf"), b"\x89PNG old").unwrap();
+        let old = get("file:///old.pdf").unwrap();
+        assert_eq!((old.page, old.bookmarks.len()), (7, 1));
+        assert!(sealed::is_sealed(&std::fs::read(path()).unwrap()));
+        assert_eq!(load_thumb("file:///old.pdf").as_deref(), Some(&b"\x89PNG old"[..]));
+        assert!(sealed::is_sealed(&std::fs::read(thumb_path("file:///old.pdf")).unwrap()));
+
+        // While the keyring can't be reached the sealed list stays as it is; what's opened
+        // meanwhile is kept in memory and joins the list once it opens again.
+        *CACHE.lock().unwrap() = None;
+        let before = std::fs::read(path()).unwrap();
+        sealed::TEST_KEY.with(|k| k.set(None));
+        assert!(list().is_empty());
+        update("file:///new.pdf", |r| r.opened = 9);
+        assert_eq!(std::fs::read(path()).unwrap(), before);
+        sealed::TEST_KEY.with(|k| k.set(Some([7; 32])));
+        CACHE.lock().unwrap().as_mut().unwrap().tried -= std::time::Duration::from_secs(60);
+        let names: Vec<String> = list().into_iter().map(|r| r.uri).collect();
+        assert_eq!(names, ["file:///new.pdf", "file:///old.pdf"]);
+        update("file:///new.pdf", |r| r.page = 1);
+        let sealed::Read::Data(plain) = sealed::read(&path()) else { panic!("recents don't open") };
+        assert_eq!(serde_json::from_slice::<Vec<Recent>>(&plain).unwrap().len(), 2);
+
         clear_all();
         assert!(list().is_empty());
+        assert!(!path().exists());
         std::fs::remove_dir_all(&d).ok();
     }
 }

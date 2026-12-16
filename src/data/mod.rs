@@ -5,4 +5,5 @@ pub mod keys;
 pub mod lock;
 pub mod paths;
 pub mod recents;
+pub mod sealed;
 pub mod settings;

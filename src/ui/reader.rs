@@ -58,10 +58,13 @@ pub fn open_file(win: &Window, file: &gio::File, page: Option<usize>) {
             Some(p) => (p, None),
             None => match file.load_contents_future().await {
                 Ok((bytes, _)) => {
-                    let dir = crate::data::paths::thumbs_dir().with_file_name("open");
+                    let dir = crate::data::paths::open_dir();
                     let _ = std::fs::create_dir_all(&dir);
                     let p = dir.join(format!("{}-{}", std::process::id(), name.replace('/', "_")));
-                    if std::fs::write(&p, &bytes).is_err() {
+                    // Readable only by you while it's there.
+                    use std::io::Write;
+                    use std::os::unix::fs::OpenOptionsExt;
+                    if std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(&p).and_then(|mut f| f.write_all(&bytes)).is_err() {
                         w.toast(t("Couldn't open the file"));
                         return;
                     }
@@ -1785,8 +1788,7 @@ impl Reader {
             }
             let Some(me) = weak.upgrade() else { return };
             if let Some(tex) = me.render.get(&key) {
-                let p = recents::thumb_path(&me.uri);
-                let _ = tex.save_to_png(&p);
+                recents::save_thumb(&me.uri, &tex.save_to_png_bytes());
                 crate::events::emit(crate::events::Event::Recents);
             }
         });

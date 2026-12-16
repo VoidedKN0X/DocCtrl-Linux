@@ -898,10 +898,11 @@ impl EpubView {
         }
         let first = self.book.chapters.iter().flat_map(|c| c.blocks.iter()).find_map(|b| if let Block::Picture(src, _) = b { self.book.pictures.get(src).cloned() } else { None });
         if let Some(bytes) = first {
+            let uri = self.uri.clone();
             rt::spawn_local(async move {
                 let ok = rt::thread(move || {
                     let tex = gdk::Texture::from_bytes(&glib::Bytes::from_owned(bytes)).ok()?;
-                    tex.save_to_png(&path).ok()
+                    recents::save_thumb(&uri, &tex.save_to_png_bytes()).then_some(())
                 })
                 .await;
                 if ok.is_some() {

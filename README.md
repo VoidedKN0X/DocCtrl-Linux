@@ -61,7 +61,9 @@ Part of the Ctrl series by VKNXWorks, in the Ctrl Tonal look with a slate accent
   and **Save a copy**
 - **Recent:** the documents you opened, newest first, with a picture of the first page (or the book's
   cover), where you were and how far that is; carry on with a tap. Remove one, or turn recents off
-  entirely (then DocCtrl keeps nothing about what you open)
+  entirely (then DocCtrl keeps nothing about what you open). The list (with your places and
+  bookmarks) and the first-page pictures are encrypted on the phone (AES-256-GCM, with a key in the
+  keyring), as in the Android app; without a keyring they are plain files only you can read
 - **Library:** every PDF, e-book and comic in your Documents and Downloads folders and in folders you
   add, newest first or by name, with search
 - **Keep the screen on** while reading (optional)

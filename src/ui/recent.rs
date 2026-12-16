@@ -54,12 +54,11 @@ pub fn thumb(uri: &str, kind: Kind) -> gtk::Widget {
     let frame = gtk::Overlay::builder().css_classes(["doc-thumb"]).halign(gtk::Align::Start).valign(gtk::Align::Center).overflow(gtk::Overflow::Hidden).build();
     let space = gtk::Box::builder().width_request(52).height_request(68).build();
     frame.set_child(Some(&space));
-    let p = recents::thumb_path(uri);
-    match gdk::Texture::from_filename(&p) {
-        Ok(tex) => {
+    match recents::load_thumb(uri).and_then(|b| gdk::Texture::from_bytes(&glib::Bytes::from_owned(b)).ok()) {
+        Some(tex) => {
             frame.add_overlay(&gtk::Picture::builder().paintable(&tex).content_fit(gtk::ContentFit::Cover).build());
         }
-        Err(_) => {
+        None => {
             let i = icon(kind.icon(), 24, &["dim-label"]);
             frame.add_overlay(&i);
         }
