@@ -2,6 +2,7 @@
 pub mod backup;
 pub mod defaults;
 pub mod keys;
+pub mod guard;
 pub mod lock;
 pub mod paths;
 pub mod recents;
