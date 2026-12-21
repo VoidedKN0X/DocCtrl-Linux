@@ -1,0 +1,25 @@
+# Changelog
+
+What changed in each release of DocCtrl for Linux, newest first. Every release on the [Releases page](https://github.com/VoidedKN0X/DocCtrl-Linux/releases) has the same notes, with the download and its SHA-256.
+
+This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.DocCtrl.metainfo.xml`), which is what GNOME Software shows.
+
+## v1.0.4 (2026-12-16)
+
+The app lock is harder to get around: the PIN is also tied to a secret in the phone's keyring, the lock stays on when its settings file is removed and the app locks when the phone's screen locks. PINs of 10 to 12 digits fit on the lock screen.
+
+## v1.0.3 (2026-12-16)
+
+Privacy and polish: data the app keeps (history, recents, saved forecasts and similar) is now encrypted at rest with a key in your keyring; GalleryCtrl no longer leaves thumbnails of vaulted or deleted photos behind; lower idle CPU in SkyCtrl; layout fixes found in the final review.
+
+## v1.0.2 (2026-12-15)
+
+Built by GitHub Actions from this repository's code.
+
+## v1.0.1 (2026-12-15)
+
+Full review: memory leaks fixed, lower idle battery use, smoother scrolling with the Android blur, text grows with the system text size, no keyboard popping up on page open, a "Run in the background" switch where the app can run in the background, translations and dates in your language, and many smaller look and stability fixes.
+
+## v1.0.0 (2026-12-14)
+
+First release.

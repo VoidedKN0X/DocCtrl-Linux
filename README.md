@@ -1,6 +1,6 @@
 # DocCtrl for Linux phones
 
-[![Tests](https://github.com/VoidedKN0X/DocCtrl-Linux/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/VoidedKN0X/DocCtrl-Linux/actions/workflows/ci.yml)
+[![Tests](https://github.com/VoidedKN0X/DocCtrl-Linux/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/VoidedKN0X/DocCtrl-Linux/actions/workflows/ci.yml) [![Latest release](https://img.shields.io/github/v/release/VoidedKN0X/DocCtrl-Linux?label=release)](https://github.com/VoidedKN0X/DocCtrl-Linux/releases/latest) [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
 **A private, offline viewer for PDFs, e-books and comics, for postmarketOS / Phosh.**
 
@@ -79,20 +79,6 @@ Part of the Ctrl series by VKNXWorks, in the Ctrl Tonal look with a slate accent
   Ctrl series; the phone's own fonts
 - English, Dutch, French and German
 
-## Privacy
-
-- **No network, enforced by the kernel.** The first thing DocCtrl does is move itself into a network
-  namespace of its own (an unprivileged user namespace that maps you to yourself), where there is only
-  a loopback device that is down. Nothing in the process, poppler and the image loaders included, can
-  reach any network. Settings > Privacy and security > Network says "Blocked by the system". The
-  session bus, Wayland and the keyring keep working because they are reached through files in
-  `/run/user`. Programs started from the namespace would inherit it, so a tiny helper is forked off
-  before the move and stays outside: it only starts the apps you choose (Open with, a web link you
-  allowed)
-- **No scripts:** poppler-glib has no JavaScript engine and DocCtrl never runs a document's scripts,
-  launch actions or form calculations
-- Nothing is uploaded, scanned or indexed; there are no accounts, analytics or crash reports
-
 ## Install
 
 **With apk (recommended).** Add the [Ctrl apk repository](https://github.com/VoidedKN0X/ctrl-apk) to the phone once (three commands, in its README), then:
@@ -131,6 +117,40 @@ builds has no secrets and the job that publishes runs none of the app's code.
 the release notes, and check where it was built with the [GitHub CLI](https://cli.github.com/):
 `gh attestation verify DocCtrl-Linux-<version>-aarch64-alpine.tar.gz -R VoidedKN0X/DocCtrl-Linux --signer-workflow VoidedKN0X/ctrl-apk/.github/workflows/app-release.yml`
 (the release workflow is shared by all Ctrl apps and lives in the Ctrl apk repository).
+
+## Privacy
+
+- **No network, enforced by the kernel.** The first thing DocCtrl does is move itself into a network
+  namespace of its own (an unprivileged user namespace that maps you to yourself), where there is only
+  a loopback device that is down. Nothing in the process, poppler and the image loaders included, can
+  reach any network. Settings > Privacy and security > Network says "Blocked by the system". The
+  session bus, Wayland and the keyring keep working because they are reached through files in
+  `/run/user`. Programs started from the namespace would inherit it, so a tiny helper is forked off
+  before the move and stays outside: it only starts the apps you choose (Open with, a web link you
+  allowed)
+- **No scripts:** poppler-glib has no JavaScript engine and DocCtrl never runs a document's scripts,
+  launch actions or form calculations
+- Nothing is uploaded, scanned or indexed; there are no accounts, analytics or crash reports
+
+## Security
+
+Found a security problem? Please don't open a public issue: [report it privately](https://github.com/VoidedKN0X/DocCtrl-Linux/security/advisories/new). [SECURITY.md](SECURITY.md) says what counts, which versions get fixes and how releases are built and protected.
+
+## What can't exist on Phosh
+
+**A share sheet:** Phosh has none, so documents go to other apps through **Open with** (which lists
+every app that opens the file's type) and **Save a copy**. **Hide in screenshots** and **hide in recent
+apps** (as on GrapheneOS): Wayland compositors give apps no way to keep their window out of
+screenshots or the app switcher. **The system's own "no network" permission:** Linux has no
+per-app internet permission; DocCtrl takes the network away from itself with a network namespace
+(see Privacy), which works on postmarketOS because it allows unprivileged user namespaces. On a system
+that doesn't, DocCtrl says so in Settings and simply has no network code. **Printing:** GTK's print
+dialog needs a print backend (CUPS) and a printer; postmarketOS has none by default, so Print only
+shows when GTK finds a printer, and network printers that GTK would reach directly (without CUPS)
+aren't reachable from inside the namespace. **Signing PDFs:** poppler shows signature fields but DocCtrl
+can't sign. **Rendering EPUB styles exactly:** there's no web engine, so a book's CSS (fonts, colours,
+page layout) is replaced by DocCtrl's own clean text layout. **CBR comics** need libarchive's RAR
+reader (RAR 5 archives with solid compression may not open).
 
 ## Building
 
@@ -195,22 +215,6 @@ Native apps for self-hosted services and everyday tools, all with the same desig
 | WakeCtrl | Keep the screen awake, per app or while charging | [WakeCtrl](https://github.com/VoidedKN0X/WakeCtrl) | – |
 | WrtCtrl | Manage your OpenWrt router | [WrtCtrl](https://github.com/VoidedKN0X/WrtCtrl) | [WrtCtrl-Linux](https://github.com/VoidedKN0X/WrtCtrl-Linux) |
 
-## Licence
+## License
 
 GPL-3.0.
-
-## What can't exist on Phosh
-
-**A share sheet:** Phosh has none, so documents go to other apps through **Open with** (which lists
-every app that opens the file's type) and **Save a copy**. **Hide in screenshots** and **hide in recent
-apps** (as on GrapheneOS): Wayland compositors give apps no way to keep their window out of
-screenshots or the app switcher. **The system's own "no network" permission:** Linux has no
-per-app internet permission; DocCtrl takes the network away from itself with a network namespace
-(see Privacy), which works on postmarketOS because it allows unprivileged user namespaces. On a system
-that doesn't, DocCtrl says so in Settings and simply has no network code. **Printing:** GTK's print
-dialog needs a print backend (CUPS) and a printer; postmarketOS has none by default, so Print only
-shows when GTK finds a printer, and network printers that GTK would reach directly (without CUPS)
-aren't reachable from inside the namespace. **Signing PDFs:** poppler shows signature fields but DocCtrl
-can't sign. **Rendering EPUB styles exactly:** there's no web engine, so a book's CSS (fonts, colours,
-page layout) is replaced by DocCtrl's own clean text layout. **CBR comics** need libarchive's RAR
-reader (RAR 5 archives with solid compression may not open).
