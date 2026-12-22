@@ -128,3 +128,5 @@ textview.book, textview.book > text { background: var(--ctrl-surface); color: va
 textview.book.book-night, textview.book.book-night > text { background: #121212; color: #D6D6D6; }
 textview.book.book-sepia, textview.book.book-sepia > text { background: #F4ECD8; color: #4A3826; }
 textview.form-text, textview.form-text > text { background: transparent; }
+/* Messages above the floating tab bar. */
+toastoverlay.above-bar > toast { margin-bottom: 76px; }
