@@ -219,7 +219,8 @@ impl EpubView {
                 gdk::Key::Escape if me.search_rev.reveals_child() => me.toggle_search(false),
                 gdk::Key::plus | gdk::Key::equal if ctrl => me.step_size(1),
                 gdk::Key::minus if ctrl => me.step_size(-1),
-                gdk::Key::Page_Down | gdk::Key::space if !me.search_entry.has_focus() => {
+                // (The search field itself never has the focus: the text inside it does.)
+                gdk::Key::Page_Down | gdk::Key::space if me.search_entry.focus_child().is_none() => {
                     let a = me.sc.vadjustment();
                     a.set_value(a.value() + a.page_size() * 0.9);
                 }
