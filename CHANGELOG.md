@@ -4,6 +4,10 @@ What changed in each release of DocCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.DocCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.6 (2026-12-22)
+
+Tapping the tab you are already on scrolls its list back to the top.
+
 ## v1.0.4 (2026-12-16)
 
 The app lock is harder to get around: the PIN is also tied to a secret in the phone's keyring, the lock stays on when its settings file is removed and the app locks when the phone's screen locks. PINs of 10 to 12 digits fit on the lock screen.
