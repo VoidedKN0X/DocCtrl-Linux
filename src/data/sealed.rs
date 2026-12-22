@@ -175,23 +175,21 @@ fn key() -> Option<[u8; 32]> {
 /// that exists but can't be read right now.
 #[cfg(not(test))]
 fn fetch_key() -> Option<[u8; 32]> {
-    use std::collections::HashMap;
+    use super::guard::{keyring, Secret};
     let kind = if crate::test_mode() { "data-key-test" } else { "data-key" };
     let app = crate::app_id().to_string();
     let find = async move {
-        let attrs = HashMap::from([("application", app.as_str()), ("kind", kind)]);
-        let kr = oo7::Keyring::new().await.ok()?;
-        let _ = kr.unlock().await;
-        let items = kr.search_items(&attrs).await.ok()?;
-        if let Some(item) = items.first() {
-            return <[u8; 32]>::try_from(&item.secret().await.ok()?[..]).ok();
+        // Through the series' one keyring function. A keyring that didn't answer (`?` on the Err)
+        // is never taken for "no key yet".
+        if let Some(s) = keyring(&app, kind, Secret::Get).await.ok()? {
+            return <[u8; 32]>::try_from(&s[..]).ok();
         }
         let mut k = [0u8; 32];
         rand::thread_rng().fill_bytes(&mut k);
-        kr.create_item("DocCtrl data key", &attrs, k.to_vec(), false).await.ok()?;
+        keyring(&app, kind, Secret::PutNew { label: "DocCtrl data key".to_string(), value: k.to_vec() }).await.ok()?;
         // Only used once it's safely in the keyring.
-        let back = kr.search_items(&attrs).await.ok()?;
-        (<[u8; 32]>::try_from(&back.first()?.secret().await.ok()?[..]).ok()? == k).then_some(k)
+        let back = keyring(&app, kind, Secret::Get).await.ok()??;
+        (<[u8; 32]>::try_from(&back[..]).ok()? == k).then_some(k)
     };
     // On a thread and runtime of its own (callable from anywhere); a keyring that never answers,
     // or an unlock prompt nobody sees, gives up after 15 s.
