@@ -66,6 +66,12 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.8" date="2026-12-22">
+      <description>
+        <p>Searching in an EPUB book: typing a space puts a space in the search instead of turning the page.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/DocCtrl-Linux/releases/tag/v1.0.8</url>
+    </release>
     <release version="1.0.7" date="2026-12-22">
       <description>
         <p>If the keyring does not answer at start, the app no longer makes a new key in place of the one your saved data is sealed with; it waits and tries again next time.</p>
