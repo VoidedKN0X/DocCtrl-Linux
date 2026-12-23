@@ -17,7 +17,7 @@
 "As soon as you leave the app": "Dès que vous quittez l'app",
 "Ask for an app PIN (and optionally your fingerprint) when opening DocCtrl": "Demander un code PIN de l'app (et éventuellement votre empreinte) à l'ouverture de DocCtrl",
 "At least {n} digits, different from your phone's PIN.": "Au moins {n} chiffres, différent du code PIN de votre téléphone.",
-"At least {n} digits, different from your phone's PIN. If you forget it, you can reset the app lock and DocCtrl's own settings.": "Au moins {n} chiffres, différent du code PIN de votre téléphone. Si vous l'oubliez, vous pourrez réinitialiser le verrouillage et les réglages de DocCtrl.",
+"At least {n} digits, different from your phone's PIN. If you forget it, resetting the app lock deletes the recent documents list, positions and settings, not the documents.": "Au moins {n} chiffres, différent du code PIN de votre téléphone. En cas d'oubli, réinitialiser le verrouillage efface la liste des documents récents, les positions et les paramètres, pas les documents.",
 "At least {n} digits, separate from your phone's PIN": "Au moins {n} chiffres, distinct du code PIN du téléphone",
 "Attached file": "Fichier joint",
 "Attached files": "Fichiers joints",

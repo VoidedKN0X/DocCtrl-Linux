@@ -17,7 +17,7 @@
 "As soon as you leave the app": "Zodra je de app verlaat",
 "Ask for an app PIN (and optionally your fingerprint) when opening DocCtrl": "Vraag om een app-pincode (en eventueel je vingerafdruk) bij het openen van DocCtrl",
 "At least {n} digits, different from your phone's PIN.": "Minstens {n} cijfers, anders dan de pincode van je telefoon.",
-"At least {n} digits, different from your phone's PIN. If you forget it, you can reset the app lock and DocCtrl's own settings.": "Minstens {n} cijfers, anders dan de pincode van je telefoon. Vergeet je hem, dan kun je de app-vergrendeling en de instellingen van DocCtrl resetten.",
+"At least {n} digits, different from your phone's PIN. If you forget it, resetting the app lock deletes the recent documents list, positions and settings, not the documents.": "Minstens {n} cijfers, anders dan de pincode van je telefoon. Vergeet je de code, dan wist het resetten van de app-vergrendeling de lijst met recente documenten, posities en instellingen, niet de documenten.",
 "At least {n} digits, separate from your phone's PIN": "Minstens {n} cijfers, los van de pincode van je telefoon",
 "Attached file": "Bijgevoegd bestand",
 "Attached files": "Bijgevoegde bestanden",
