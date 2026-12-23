@@ -13,16 +13,46 @@
   </developer>
   <description>
     <p>DocCtrl is a private, offline viewer for PDFs, e-books and comics. It can't go online and never runs the scripts a PDF may carry.</p>
+    <p xml:lang="nl">DocCtrl is een private, offline lezer voor pdf's, e-boeken en strips. Het kan niet online gaan en voert nooit de scripts uit die in een pdf kunnen zitten.</p>
+    <p xml:lang="fr">DocCtrl est un lecteur privé et hors ligne de PDF, livres numériques et bandes dessinées. Il ne peut pas aller en ligne et n'exécute jamais les scripts qu'un PDF peut contenir.</p>
+    <p xml:lang="de">DocCtrl ist ein privater Offline-Betrachter für PDFs, E-Books und Comics. Er kann nicht online gehen und führt nie die Skripte aus, die ein PDF enthalten kann.</p>
     <p>Besides PDFs it reads EPUB books, comic book archives and pictures, fills in PDF forms and remembers where you were. Written natively in Rust with GTK 4 and libadwaita for postmarketOS and other Linux phones with Phosh: no Android runtime, no emulation, no web view.</p>
+    <p xml:lang="nl">Naast pdf's leest het EPUB-boeken, stripboekarchieven en afbeeldingen, vult het pdf-formulieren in en onthoudt het waar je was. Rechtstreeks in Rust geschreven met GTK 4 en libadwaita, voor postmarketOS en andere Linux-telefoons met Phosh: geen Android-runtime, geen emulatie, geen webweergave.</p>
+    <p xml:lang="fr">En plus des PDF, il lit les livres EPUB, les archives de bandes dessinées et les images, remplit les formulaires PDF et se souvient de l'endroit où vous étiez. Écrit nativement en Rust avec GTK 4 et libadwaita pour postmarketOS et les autres téléphones Linux avec Phosh : ni environnement Android, ni émulation, ni vue web.</p>
+    <p xml:lang="de">Neben PDFs liest er EPUB-Bücher, Comic-Archive und Bilder, füllt PDF-Formulare aus und merkt sich, wo du warst. Nativ in Rust mit GTK 4 und libadwaita geschrieben, für postmarketOS und andere Linux-Telefone mit Phosh: keine Android-Laufzeit, keine Emulation, keine Webansicht.</p>
     <ul>
       <li>PDFs, EPUB e-books and comic books</li>
+      <li xml:lang="nl">Pdf's, EPUB-boeken en strips</li>
+      <li xml:lang="fr">PDF, livres EPUB et bandes dessinées</li>
+      <li xml:lang="de">PDFs, EPUB-Bücher und Comics</li>
       <li>Smooth continuous scrolling and pinch to zoom</li>
+      <li xml:lang="nl">Vloeiend doorlopend scrollen en knijpen om te zoomen</li>
+      <li xml:lang="fr">Défilement continu et fluide, et zoom par pincement</li>
+      <li xml:lang="de">Flüssiges, durchgehendes Scrollen und Zoomen mit zwei Fingern</li>
       <li>Contents, links, search and text selection</li>
+      <li xml:lang="nl">Inhoudsopgave, links, zoeken en tekst selecteren</li>
+      <li xml:lang="fr">Table des matières, liens, recherche et sélection de texte</li>
+      <li xml:lang="de">Inhaltsverzeichnis, Links, Suche und Textauswahl</li>
       <li>Page colours for night reading</li>
+      <li xml:lang="nl">Paginakleuren om 's nachts te lezen</li>
+      <li xml:lang="fr">Couleurs de page pour lire la nuit</li>
+      <li xml:lang="de">Seitenfarben zum Lesen bei Nacht</li>
       <li>Password-protected PDFs, forms and annotations</li>
+      <li xml:lang="nl">Pdf's met een wachtwoord, formulieren en aantekeningen</li>
+      <li xml:lang="fr">PDF protégés par mot de passe, formulaires et annotations</li>
+      <li xml:lang="de">Passwortgeschützte PDFs, Formulare und Anmerkungen</li>
       <li>Presentation mode and printing</li>
+      <li xml:lang="nl">Presentatiemodus en afdrukken</li>
+      <li xml:lang="fr">Mode présentation et impression</li>
+      <li xml:lang="de">Präsentationsmodus und Drucken</li>
       <li>A library of recent documents</li>
+      <li xml:lang="nl">Een bibliotheek met recente documenten</li>
+      <li xml:lang="fr">Une bibliothèque des documents récents</li>
+      <li xml:lang="de">Eine Bibliothek der zuletzt geöffneten Dokumente</li>
       <li>App lock, in English, Dutch, French and German</li>
+      <li xml:lang="nl">App-vergrendeling, in het Engels, Nederlands, Frans en Duits</li>
+      <li xml:lang="fr">Verrouillage de l'app, en anglais, néerlandais, français et allemand</li>
+      <li xml:lang="de">App-Sperre, auf Englisch, Niederländisch, Französisch und Deutsch</li>
     </ul>
   </description>
   <launchable type="desktop-id">com.vknxworks.DocCtrl.desktop</launchable>
