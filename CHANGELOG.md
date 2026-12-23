@@ -4,6 +4,10 @@ What changed in each release of DocCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.DocCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.10 (2026-12-23)
+
+The app lock's settings now say correctly that your phone checks the fingerprint.
+
 ## v1.0.9 (2026-12-23)
 
 Fixed: tapping a chapter in an e-book's contents ended the app. Forgot the PIN: recent documents, bookmarks and reading places are now deleted before the lock comes off, asked twice, and an interrupted reset is finished at the next start; your documents are not touched.
