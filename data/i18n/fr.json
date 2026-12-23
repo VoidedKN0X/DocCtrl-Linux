@@ -298,5 +298,11 @@
 "{n} document": "{n} document",
 "{n} documents": "{n} documents",
 "{n} of {total}": "{n} sur {total}",
-"{n} of {total}+": "{n} sur {total}+"
+"{n} of {total}+": "{n} sur {total}+",
+"Not everything could be deleted, so the app lock stays on. Try again.": "Tout n'a pas pu être supprimé : le verrouillage reste actif. Réessayez.",
+"Something went wrong": "Une erreur est survenue",
+"Continue": "Continuer",
+"Deleting…": "Suppression…",
+"Forget everything for good?": "Tout oublier définitivement ?",
+"Your bookmarks, reading places and list of recent documents are deleted. Without a backup you made yourself they can't be brought back.": "Vos signets, positions de lecture et la liste des documents récents seront supprimés. Sans une sauvegarde faite par vos soins, rien ne pourra être récupéré."
 }

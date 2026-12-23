@@ -298,5 +298,11 @@
 "{n} document": "{n} Dokument",
 "{n} documents": "{n} Dokumente",
 "{n} of {total}": "{n} von {total}",
-"{n} of {total}+": "{n} von {total}+"
+"{n} of {total}+": "{n} von {total}+",
+"Not everything could be deleted, so the app lock stays on. Try again.": "Es konnte nicht alles gelöscht werden, daher bleibt die App-Sperre an. Versuche es noch einmal.",
+"Something went wrong": "Etwas ist schiefgelaufen",
+"Continue": "Weiter",
+"Deleting…": "Wird gelöscht…",
+"Forget everything for good?": "Alles endgültig vergessen?",
+"Your bookmarks, reading places and list of recent documents are deleted. Without a backup you made yourself they can't be brought back.": "Deine Lesezeichen, Lesepositionen und die Liste der letzten Dokumente werden gelöscht. Ohne eine selbst angelegte Sicherung lassen sie sich nicht zurückholen."
 }

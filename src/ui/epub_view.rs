@@ -814,6 +814,7 @@ impl EpubView {
             self.book.toc.iter().map(|x| (x.title.clone(), x.depth, x.chapter, x.anchor.clone())).collect()
         };
         let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["navigation-sidebar"]).build();
+        let mut opens = Vec::new();
         for (title, depth, ch, anchor) in items {
             let l = gtk::Label::builder().label(if title.is_empty() { "—" } else { &title }).xalign(0.0).wrap(true).margin_start(16 + 18 * depth.min(5) as i32).margin_end(16).margin_top(10).margin_bottom(10).build();
             if depth == 0 {
@@ -828,11 +829,14 @@ impl EpubView {
                     me.go_chapter(ch, block);
                 }
             };
-            row.connect_activate(move |_| gesture());
+            opens.push(Box::new(gesture) as Box<dyn Fn()>);
             list.append(&row);
         }
-        list.connect_row_activated(|_, r| {
-            r.emit_activate();
+        // (A tap only comes as the list's signal, and the row's own one leads back to it.)
+        list.connect_row_activated(move |_, r| {
+            if let Some(open) = opens.get(r.index().max(0) as usize) {
+                open();
+            }
         });
         stack.add_titled_with_icon(&gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).vexpand(true).child(&list).build(), Some("contents"), t("Contents"), "view-list-symbolic");
         let marks = recents::get(&self.uri).map(|r| r.bookmarks).unwrap_or_default();

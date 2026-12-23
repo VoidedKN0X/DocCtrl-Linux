@@ -6,6 +6,7 @@
 
 use std::path::PathBuf;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde::{Deserialize, Serialize};
 use sha2::Digest;
@@ -128,7 +129,7 @@ pub fn get(uri: &str) -> Option<Recent> {
 
 /// Changes (or adds) the entry for [uri]. Does nothing while recents are off.
 pub fn update(uri: &str, f: impl FnOnce(&mut Recent)) {
-    if !crate::data::settings::load().remember_recents {
+    if CLOSED.load(Ordering::SeqCst) || !crate::data::settings::load().remember_recents {
         return;
     }
     change(|l| {
@@ -169,6 +170,27 @@ pub fn clear_all() {
     }
 }
 
+/// "Forgot PIN?" is erasing: a document that closes now leaves nothing behind.
+static CLOSED: AtomicBool = AtomicBool::new(false);
+
+/// [clear_all] for "Forgot PIN?", with the copies of documents from other apps. False when something is
+/// still there. Nothing is remembered until [open_again].
+pub fn erase() -> bool {
+    CLOSED.store(true, Ordering::SeqCst);
+    clear_all();
+    paths::clear_open_dir();
+    let gone = |d: PathBuf, all: bool| std::fs::read_dir(d).map(|rd| !rd.flatten().any(|e| all || e.file_name().to_string_lossy().starts_with("recents.json"))).unwrap_or(true);
+    let ok = gone(paths::files_dir(), false) && gone(paths::thumbs_dir(), true) && gone(paths::open_dir(), true);
+    if !ok {
+        CLOSED.store(false, Ordering::SeqCst);
+    }
+    ok
+}
+
+pub fn open_again() {
+    CLOSED.store(false, Ordering::SeqCst);
+}
+
 /// The first page's picture for [uri].
 pub fn thumb_path(uri: &str) -> PathBuf {
     let h = sha2::Sha256::digest(uri.as_bytes());
@@ -178,7 +200,7 @@ pub fn thumb_path(uri: &str) -> PathBuf {
 
 /// Stores the first page's picture for [uri] (PNG bytes), sealed like the list.
 pub fn save_thumb(uri: &str, png: &[u8]) -> bool {
-    sealed::write(&thumb_path(uri), png).is_ok()
+    !CLOSED.load(Ordering::SeqCst) && sealed::write(&thumb_path(uri), png).is_ok()
 }
 
 /// The first page's picture for [uri] (PNG bytes). One from before encryption is sealed on the way.

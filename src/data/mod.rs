@@ -6,5 +6,6 @@ pub mod guard;
 pub mod lock;
 pub mod paths;
 pub mod recents;
+pub mod reset;
 pub mod sealed;
 pub mod settings;

@@ -86,7 +86,7 @@ fn row(win: &Window, r: &recents::Recent) -> gtk::Widget {
     col.append(&gtk::Label::builder().label(&name).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["recent-name"]).build());
     let gone = gio::File::for_uri(&r.uri).path().is_some_and(|p| !p.exists());
     let sub = if gone { t("No longer there").to_string() } else { format!("{} · {}", progress(r), when(r.opened)) };
-    col.append(&gtk::Label::builder().label(&sub).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["mono", "dim-label"]).build());
+    col.append(&gtk::Label::builder().label(&sub).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["mono", "dim-label"]).build());
     if r.pages > 1 && kind != Kind::Image {
         let bar = gtk::ProgressBar::builder().fraction(((r.page + 1) as f64 / r.pages as f64).clamp(0.0, 1.0)).css_classes(["recent-progress"]).margin_top(4).build();
         col.append(&bar);

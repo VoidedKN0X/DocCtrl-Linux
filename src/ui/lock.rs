@@ -66,6 +66,8 @@ fn pad(title: &str, on_submit: Rc<dyn Fn(String)>, fingerprint: Option<Rc<dyn Fn
     root.set_valign(gtk::Align::Center);
     root.set_halign(gtk::Align::Center);
     root.set_margin_top(24);
+    root.set_margin_start(20);
+    root.set_margin_end(20);
     root.set_margin_bottom(24);
     let badge = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     badge.add_css_class("lock-badge");
@@ -77,7 +79,7 @@ fn pad(title: &str, on_submit: Rc<dyn Fn(String)>, fingerprint: Option<Rc<dyn Fn
     root.append(&badge);
     let brand = gtk::Label::builder().label("VKNXWORKS · CTRL").css_classes(["brand"]).build();
     root.append(&brand);
-    let tl = gtk::Label::builder().label(title).css_classes(["title-2"]).build();
+    let tl = gtk::Label::builder().label(title).css_classes(["title-2"]).wrap(true).justify(gtk::Justification::Center).build();
     root.append(&tl);
     let message = gtk::Label::builder().wrap(true).justify(gtk::Justification::Center).max_width_chars(32).css_classes(["dim-label"]).build();
     root.append(&message);
@@ -257,8 +259,12 @@ pub fn lock_screen(win: &Window) {
     let p = pad(t("Unlock DocCtrl"), submit, fingerprint.clone());
     pad_cell.replace(Some(p.clone()));
     p.set_message(if lock::fingerprint_enabled() && lock::pin_required() { t("Enter your PIN. It's needed after a restart and every 72 hours.") } else { t("Enter your PIN") }, false);
-    let w = win.clone();
-    p.bottom.append(&flat(t("Forgot PIN?"), move |_| forgot(&w)));
+    let (w, p2) = (win.clone(), Rc::downgrade(&p));
+    p.bottom.append(&flat(t("Forgot PIN?"), move |_| {
+        if let Some(p) = p2.upgrade() {
+            forgot(&w, &p)
+        }
+    }));
     if lock::lockout_remaining() > 0 {
         lockout_ticker(&p);
     }
@@ -274,22 +280,33 @@ pub fn lock_screen(win: &Window) {
 /// "Forgot PIN?": the PIN can't be recovered, and skipping it would make the lock pointless, so
 /// what the lock protects (the recent documents with their places, bookmarks and thumbnails) and
 /// DocCtrl's settings are deleted and the lock turned off. The documents themselves aren't touched.
-fn forgot(win: &Window) {
-    let w = win.clone();
+fn forgot(win: &Window, pad: &Rc<Pad>) {
+    let (w, pad) = (win.clone(), pad.clone());
     confirm(win.widget(), t("Forgot your PIN?"), t("The PIN can't be recovered. DocCtrl will forget your recent documents, bookmarks and reading places (that's what the lock protects), reset its settings and turn the app lock off. Your documents themselves aren't touched."), t("Reset the app lock"), true, move || {
-        let w2 = w.clone();
-        rt::spawn_local(async move {
-            rt::run(lock::reset()).await;
-            rt::thread(crate::data::recents::clear_all).await;
-            crate::data::settings::reset();
-            let s = crate::data::settings::load();
-            crate::theme::apply(&s.theme);
-            crate::theme::set_options(s.wallpaper_colour, s.reduce_transparency);
-            lock::unlocked();
-            crate::events::emit(crate::events::Event::Settings);
-            crate::events::emit(crate::events::Event::Recents);
-            w2.show_main();
-        });
+        let (w2, pad) = (w.clone(), pad.clone());
+        confirm(w.widget(), t("Forget everything for good?"), t("Your bookmarks, reading places and list of recent documents are deleted. Without a backup you made yourself they can't be brought back."), t("Delete"), true, move || erase(&w2, &pad));
+    });
+}
+
+fn erase(win: &Window, pad: &Rc<Pad>) {
+    let (w, pad) = (win.clone(), pad.clone());
+    pad.set_enabled(false);
+    pad.set_message(t("Deleting…"), false);
+    rt::spawn_local(async move {
+        if !rt::run(crate::data::reset::run()).await {
+            pad.set_enabled(true);
+            pad.set_message(t("Not everything could be deleted, so the app lock stays on. Try again."), true);
+            return;
+        }
+        let s = crate::data::settings::load();
+        crate::theme::apply(&s.theme);
+        crate::theme::set_options(s.wallpaper_colour, s.reduce_transparency);
+        lock::unlocked();
+        crate::events::emit(crate::events::Event::Settings);
+        crate::events::emit(crate::events::Event::Recents);
+        w.show_main();
+        // A document that was open behind the lock has closed by then.
+        glib::timeout_add_local_once(std::time::Duration::from_secs(2), crate::data::recents::open_again);
     });
 }
 

@@ -298,5 +298,11 @@
 "{n} document": "{n} document",
 "{n} documents": "{n} documenten",
 "{n} of {total}": "{n} van {total}",
-"{n} of {total}+": "{n} van {total}+"
+"{n} of {total}+": "{n} van {total}+",
+"Not everything could be deleted, so the app lock stays on. Try again.": "Niet alles kon gewist worden, dus blijft de app-vergrendeling aan. Probeer opnieuw.",
+"Something went wrong": "Er ging iets mis",
+"Continue": "Doorgaan",
+"Deleting…": "Wissen…",
+"Forget everything for good?": "Alles voorgoed vergeten?",
+"Your bookmarks, reading places and list of recent documents are deleted. Without a backup you made yourself they can't be brought back.": "Je bladwijzers, leesplaatsen en lijst van recente documenten worden gewist. Zonder een back-up die je zelf maakte, kun je ze niet terughalen."
 }
