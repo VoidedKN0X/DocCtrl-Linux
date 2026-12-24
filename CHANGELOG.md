@@ -4,6 +4,10 @@ What changed in each release of DocCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.DocCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.11 (2026-12-24)
+
+If your phone's keyring doesn't answer, DocCtrl now says that your PIN couldn't be checked. Going by the code, it could be counted as a wrong PIN before. Turning off the app lock or "Forgot PIN?" then leaves the lock on, with your recent documents kept, until the keyring answers. After wrong PINs, a wait that is over no longer starts again when you open DocCtrl again.
+
 ## v1.0.10 (2026-12-23)
 
 The app lock's settings now say correctly that your phone checks the fingerprint.
