@@ -271,21 +271,24 @@ pub async fn change_pin(pin: String) -> bool {
     ok
 }
 
-/// Turns the app lock off (after the PIN was checked).
-pub async fn disable() {
-    kr_delete("vault").await;
-    kr_delete("vault-bio").await;
+/// Turns the app lock off (after the PIN was checked). False: the keyring didn't answer, so the lock is
+/// still on as it was: the mark left there would bring the lock back with no PIN that opens it, so that
+/// goes first.
+pub async fn disable() -> bool {
+    guard::ask_again();
+    if !tokio::task::spawn_blocking(|| guard::mark_clear(crate::app_id())).await.unwrap_or(false) {
+        return false;
+    }
     let mut p = prefs_load();
     p.app_lock = false;
     p.app_lock_fingerprint = false;
     prefs_save(&p);
+    kr_delete("vault").await;
+    kr_delete("vault-bio").await;
     drop_key();
     LOCKED.store(false, Ordering::SeqCst);
-    let _ = tokio::task::spawn_blocking(|| {
-        let _ = guard::mark_clear(crate::app_id());
-        guard::pepper_clear(crate::app_id());
-    })
-    .await;
+    let _ = tokio::task::spawn_blocking(|| guard::pepper_clear(crate::app_id())).await;
+    true
 }
 
 /// The key leaves memory, overwritten first.
@@ -302,50 +305,51 @@ pub enum PinResult {
     Ok,
     Wrong,
     LockedOut,
+    /// The keyring couldn't be asked: nothing was checked or counted.
+    NoKeyring,
+    /// What the PIN is checked with is gone. The PIN isn't wrong; not counted.
+    KeyGone,
 }
 
 /// One PIN check at a time: a second try (say, Enter on a keyboard while the first is still being
 /// checked) waits its turn, and then sees the wait a wrong PIN before it may have started.
 static PIN_GATE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
-/// Checks [pin] (slow on purpose). Every try is counted before it's checked.
+/// Checks [pin] (slow on purpose). Every try is counted before it's checked, but
+/// not one that can't be checked because the keyring is silent.
 pub async fn unlock_with_pin(pin: String) -> PinResult {
     guard::ask_again();
     let _gate = PIN_GATE.lock().await;
     if lockout_remaining() > 0 {
         return PinResult::LockedOut;
     }
+    let t0 = std::time::Instant::now();
+    let dbg = cfg!(feature = "testhooks") && hook_os!("DOCCTRL_DEBUG").is_some();
+    let file = match crate::data::keys::find("vault").await {
+        Ok(b) => b.and_then(|b| serde_json::from_slice::<VaultFile>(&b).ok()),
+        Err(()) => return PinResult::NoKeyring,
+    };
+    let Some((file, salt, wrapped)) = file.and_then(|f| Some((b64().decode(&f.salt).ok()?, b64().decode(&f.wrapped).ok()?)).map(|(s, w)| (f, s, w))) else { return PinResult::KeyGone };
+    if dbg {
+        eprintln!("vault read in {:?}", t0.elapsed());
+    }
+    // A PIN stored with the pepper can't be checked without it, and that's not a wrong try.
+    let peppered = file.v >= WITH_PEPPER;
+    let pepper = if peppered {
+        match tokio::task::spawn_blocking(|| guard::pepper(crate::app_id(), false)).await.unwrap_or(Err(())) {
+            Ok(Some(p)) => Some(p),
+            Ok(None) => return PinResult::KeyGone,
+            Err(()) => return PinResult::NoKeyring,
+        }
+    } else {
+        None
+    };
     let mut st = load_state();
     st.failed += 1;
     let fails = st.failed;
     save_state(&st);
-    let t0 = std::time::Instant::now();
-    let dbg = cfg!(feature = "testhooks") && hook_os!("DOCCTRL_DEBUG").is_some();
-    let Some(file) = kr_get("vault").await.and_then(|b| serde_json::from_slice::<VaultFile>(&b).ok()) else { return PinResult::Wrong };
-    if dbg {
-        eprintln!("vault read in {:?}", t0.elapsed());
-    }
-    let (Ok(salt), Ok(wrapped)) = (b64().decode(&file.salt), b64().decode(&file.wrapped)) else { return PinResult::Wrong };
-    let peppered = file.v >= WITH_PEPPER;
     let pin2 = pin.clone();
-    let k = tokio::task::spawn_blocking(move || {
-        if peppered {
-            // A PIN stored with the pepper can't be checked without it (the keyring didn't answer).
-            guard::pepper(crate::app_id(), false).ok().flatten().map(|p| kek(&pin2, &salt, Some(&p)))
-        } else {
-            Some(kek(&pin2, &salt, None))
-        }
-    })
-    .await
-    .ok()
-    .flatten();
-    let Some(mut k) = k else {
-        // Not a wrong PIN: this try doesn't count.
-        let mut st = load_state();
-        st.failed = st.failed.saturating_sub(1);
-        save_state(&st);
-        return PinResult::Wrong;
-    };
+    let Ok(mut k) = tokio::task::spawn_blocking(move || kek(&pin2, &salt, pepper.as_ref())).await else { return PinResult::Wrong };
     if dbg {
         eprintln!("key derived after {:?}", t0.elapsed());
     }
@@ -447,21 +451,12 @@ pub async fn unlock_with_fingerprint() -> bool {
 }
 
 /// "Forgot PIN?": the vault and its copies go (the history, values and settings are removed by the caller).
-pub async fn reset() {
-    kr_delete("vault").await;
-    kr_delete("vault-bio").await;
-    drop_key();
+pub async fn reset() -> bool {
+    if !disable().await {
+        return false;
+    }
     let _ = std::fs::remove_file(state_path());
-    let mut p = prefs_load();
-    p.app_lock = false;
-    p.app_lock_fingerprint = false;
-    prefs_save(&p);
-    LOCKED.store(false, Ordering::SeqCst);
-    let _ = tokio::task::spawn_blocking(|| {
-        let _ = guard::mark_clear(crate::app_id());
-        guard::pepper_clear(crate::app_id());
-    })
-    .await;
+    true
 }
 
 // ---------- Locking and unlocking the app ----------

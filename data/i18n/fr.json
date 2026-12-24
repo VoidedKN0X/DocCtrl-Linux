@@ -304,5 +304,8 @@
 "Continue": "Continuer",
 "Deleting…": "Suppression…",
 "Forget everything for good?": "Tout oublier définitivement ?",
-"Your bookmarks, reading places and list of recent documents are deleted. Without a backup you made yourself they can't be brought back.": "Vos signets, positions de lecture et la liste des documents récents seront supprimés. Sans une sauvegarde faite par vos soins, rien ne pourra être récupéré."
+"Your bookmarks, reading places and list of recent documents are deleted. Without a backup you made yourself they can't be brought back.": "Vos signets, positions de lecture et la liste des documents récents seront supprimés. Sans une sauvegarde faite par vos soins, rien ne pourra être récupéré.",
+"This phone's keyring didn't answer, so the lock is still on. Try again.": "Le trousseau de clés de ce téléphone n'a pas répondu, le verrouillage est donc toujours actif. Réessayez.",
+"What this phone kept to check your PIN with is gone, so no PIN can be checked. Your PIN isn't wrong. \"Forgot PIN?\" starts over.": "Ce que ce téléphone gardait pour vérifier votre code a disparu : aucun code ne peut plus être vérifié. Votre code n'est pas faux. « Code PIN oublié ? » permet de recommencer.",
+"This phone's keyring didn't answer, so the PIN couldn't be checked. Try again.": "Le trousseau de clés de ce téléphone n'a pas répondu, le code PIN n'a donc pas pu être vérifié. Réessayez."
 }

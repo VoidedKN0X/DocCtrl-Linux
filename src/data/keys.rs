@@ -22,6 +22,11 @@ pub async fn get(k: &str) -> Option<Vec<u8>> {
     keyring(k, Secret::Get).await?
 }
 
+/// Like [get], but a keyring that didn't answer (Err) isn't the same as one that has no such item (None).
+pub async fn find(k: &str) -> Result<Option<Vec<u8>>, ()> {
+    keyring(k, Secret::Get).await.ok_or(())
+}
+
 /// Stores (or replaces) item [k].
 pub async fn put(k: &str, label: &str, value: Vec<u8>) -> bool {
     keyring(k, Secret::Put { label: label.to_string(), value }).await.is_some()
