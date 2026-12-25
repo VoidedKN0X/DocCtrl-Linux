@@ -5,6 +5,10 @@ pub mod defaults;
 pub mod keys;
 pub mod guard;
 pub mod lock;
+// (Shared as well.)
+#[allow(dead_code)]
+pub mod lockstate;
+pub(crate) use crate::intact;
 pub mod paths;
 pub mod recents;
 pub mod reset;

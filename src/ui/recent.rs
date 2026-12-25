@@ -144,7 +144,15 @@ fn build(win: &Window, col: &gtk::Box) {
         return;
     }
     let list = recents::list();
-    if list.is_empty() {
+    // An empty list is not the same as one that can't be read.
+    let locked = recents::locked();
+    if let Some(why) = (locked || list.is_empty()).then(|| crate::ui::backup_whole::why_empty(&recents::path(), locked && crate::data::sealed::silent())).flatten() {
+        let w = win.clone();
+        body.append(&message_view("document-open-recent-symbolic", t("Your recent documents can't be shown"), Some(why), Some((t("Open a document"), Box::new(move || pick(&w))))));
+        if list.is_empty() {
+            return;
+        }
+    } else if list.is_empty() {
         let w = win.clone();
         body.append(&message_view("x-office-document-symbolic", t("Nothing read yet"), Some(t("Open a PDF, an e-book or a comic and it shows here, with the page you were on.")), Some((t("Open a document"), Box::new(move || pick(&w))))));
         return;

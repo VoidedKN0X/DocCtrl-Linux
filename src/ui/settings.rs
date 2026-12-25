@@ -7,6 +7,7 @@ use std::rc::Rc;
 use adw::prelude::*;
 use gtk::{gio, glib};
 
+use crate::ui::backup_whole;
 use crate::data::backup::{self, BackupError};
 use crate::data::settings::{self, LOCK_TIMEOUTS, TEXT_SIZES};
 use crate::data::{defaults, lock, recents};
@@ -195,10 +196,23 @@ fn folders_sheet(win: &Window) {
     });
 }
 
+/// What the file is made of, each with what is said when some of it couldn't be read.
+fn made_of() -> [(std::path::PathBuf, &'static str); 1] {
+    [(crate::data::settings::path(), t("Settings: some are back to what they were at the start. Check them."))]
+}
+
+/// False, with the reason shown, while something of it can't be opened.
+fn can(win: &Window, title: &str) -> bool {
+    backup_whole::can(win.widget(), title, &made_of(), false)
+}
+
 fn backup_group(win: &Window, col: &gtk::Box) {
     let g = group(Some(t("Back up and restore")), Some(t("Only DocCtrl's settings go in the file: no PIN, no keys, no recent documents and no bookmarks.")));
     let w = win.clone();
     g.add(&action_row(t("Save settings to a file"), Some(t("Reading, library folders, appearance and privacy options")), Some("docctrl-download-symbolic"), move || {
+        if !can(&w, t("No file was written")) {
+            return;
+        }
         lock::expect_return();
         let d = gtk::FileDialog::builder().initial_name(format!("docctrl-settings-{}.json", crate::ui::util::today_iso())).modal(true).build();
         let w2 = w.clone();
@@ -206,12 +220,21 @@ fn backup_group(win: &Window, col: &gtk::Box) {
             let Ok(file) = res else { return };
             let now = glib::DateTime::now_local().ok().and_then(|d| d.format_iso8601().ok()).map(|s| s.to_string()).unwrap_or_default();
             let text = backup::export(&settings::load(), &now);
+            if !can(&w2, t("No file was written")) {
+                return;
+            }
             let ok = file.path().is_some_and(|p| std::fs::write(p, text).is_ok());
+            if ok && backup_whole::said_missing(w2.widget(), &made_of()) {
+                return;
+            }
             w2.toast(if ok { t("Settings saved") } else { t("Couldn't save the file") });
         });
     }));
     let w = win.clone();
     g.add(&action_row(t("Restore settings from a file"), Some(t("Shows what will be replaced first")), Some("docctrl-upload-symbolic"), move || {
+        if !can(&w, t("Nothing was restored")) {
+            return;
+        }
         lock::expect_return();
         let d = gtk::FileDialog::builder().modal(true).build();
         let w2 = w.clone();

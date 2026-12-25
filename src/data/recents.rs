@@ -64,13 +64,17 @@ struct Store {
 
 static CACHE: Mutex<Option<Store>> = Mutex::new(None);
 
-fn path() -> PathBuf {
+pub fn path() -> PathBuf {
     paths::files_dir().join("recents.json")
 }
 
 fn read_file() -> Store {
     let (list, locked) = match sealed::read(&path()) {
-        sealed::Read::Data(b) => (serde_json::from_slice(&b).unwrap_or_default(), false),
+        sealed::Read::Data(b) => {
+            // One damaged entry costs only itself; the whole file is kept first (intact.rs).
+            let (list, state) = crate::intact::parse::<Vec<Recent>>(&path(), &b);
+            (list.into_iter().filter(|r| !r.uri.is_empty()).collect(), state == crate::intact::State::Untouchable)
+        }
         sealed::Read::Missing => (vec![], false),
         sealed::Read::Locked => (vec![], true),
     };
@@ -82,11 +86,14 @@ fn store<T>(f: impl FnOnce(&mut Store) -> T) -> T {
     let s = c.get_or_insert_with(read_file);
     // The keyring may answer by now: what's on disk comes back, and what was opened meanwhile
     // (kept in memory only) goes on top.
-    if s.locked && s.tried.elapsed() > std::time::Duration::from_secs(30) {
+    if s.locked && (TRY_NOW.swap(false, Ordering::SeqCst) || s.tried.elapsed() > std::time::Duration::from_secs(30)) {
         let mut fresh = read_file();
         if !fresh.locked {
             fresh.list.retain(|r| !s.list.iter().any(|m| m.uri == r.uri));
-            fresh.list.append(&mut s.list);
+            if !s.list.is_empty() {
+                fresh.list.append(&mut s.list);
+                let _ = sealed::write(&path(), &serde_json::to_vec(&fresh.list).unwrap_or_default());
+            }
         } else {
             fresh.list = std::mem::take(&mut s.list);
         }
@@ -107,11 +114,30 @@ fn change(f: impl FnOnce(&mut Vec<Recent>)) {
             return;
         }
         if s.list.is_empty() {
-            sealed::delete(&path());
+            sealed::remove(&path());
         } else {
             let _ = sealed::write(&path(), &serde_json::to_vec(&s.list).unwrap_or_default());
         }
     });
+}
+
+/// The next look asks the keyring again at once.
+static TRY_NOW: AtomicBool = AtomicBool::new(false);
+
+/// The saved list can't be opened now: [list] has only what was opened meanwhile.
+pub fn locked() -> bool {
+    store(|s| s.locked)
+}
+
+/// (Called by sealed.rs.) The keyring answered after all: the saved list is back.
+#[cfg_attr(test, allow(dead_code))]
+pub fn opened() {
+    // (Not read yet, or never locked: nothing to do.)
+    if CACHE.lock().unwrap().as_ref().is_some_and(|s| s.locked) {
+        TRY_NOW.store(true, Ordering::SeqCst);
+        locked();
+        crate::events::emit(crate::events::Event::Recents);
+    }
 }
 
 /// Most recently opened first.
@@ -205,10 +231,7 @@ pub fn save_thumb(uri: &str, png: &[u8]) -> bool {
 
 /// The first page's picture for [uri] (PNG bytes). One from before encryption is sealed on the way.
 pub fn load_thumb(uri: &str) -> Option<Vec<u8>> {
-    match sealed::read(&thumb_path(uri)) {
-        sealed::Read::Data(b) => Some(b),
-        _ => None,
-    }
+    sealed::read_picture(&thumb_path(uri))
 }
 
 #[cfg(test)]
@@ -266,9 +289,20 @@ mod tests {
         let sealed::Read::Data(plain) = sealed::read(&path()) else { panic!("recents don't open") };
         assert_eq!(serde_json::from_slice::<Vec<Recent>>(&plain).unwrap().len(), 2);
 
+        // One entry that can't be read costs only itself; the file as it was is kept until "Clear".
+        *CACHE.lock().unwrap() = None;
+        sealed::write(&path(), br#"[{"uri":"file:///good.pdf","page":3,"opened":4},7,{"uri":"file:///half.pdf","page":"?","opened":2}]"#).unwrap();
+        let broken = std::fs::read(path()).unwrap();
+        assert_eq!(list().iter().map(|r| (r.uri.as_str(), r.page)).collect::<Vec<_>>(), [("file:///good.pdf", 3), ("file:///half.pdf", 0)]);
+        remove("file:///good.pdf");
+        remove("file:///half.pdf");
+        let kept = || std::fs::read_dir(paths::files_dir()).unwrap().flatten().filter(|e| e.file_name().to_string_lossy().starts_with("recents.json.unreadable-")).map(|e| std::fs::read(e.path()).unwrap()).collect::<Vec<_>>();
+        assert_eq!(kept(), [broken]);
+
         clear_all();
         assert!(list().is_empty());
         assert!(!path().exists());
+        assert!(kept().is_empty());
         std::fs::remove_dir_all(&d).ok();
     }
 }

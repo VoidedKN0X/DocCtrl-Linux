@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The shared Ctrl file: not every app uses all of it (set_radius, set_backdrop).
+pub mod backup_whole;
+pub mod unreadable;
 #[allow(dead_code)]
 pub mod blurbar;
 #[cfg(feature = "testhooks")]

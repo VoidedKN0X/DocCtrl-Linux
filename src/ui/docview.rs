@@ -1134,7 +1134,7 @@ impl DocView {
                 if f.is_some_and(|f| f(x, y)) {
                     g.set_state(gtk::EventSequenceState::Claimed);
                     me.imp().selecting.set(true);
-                    crate::app::haptic("button-pressed");
+                    crate::app::haptic(crate::haptic::FIRM);
                 }
             });
             let weak = self.downgrade();
