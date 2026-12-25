@@ -96,6 +96,12 @@ fn row(win: &Window, r: &recents::Recent) -> gtk::Widget {
     card.append(&more);
     let button = gtk::Button::builder().child(&card).css_classes(["recent-button"]).build();
     button.update_property(&[gtk::accessible::Property::Label(&name)]);
+    // A button takes the tap on its way in, so before the ⋮ button inside it: its turn comes after.
+    for c in button.observe_controllers().iter::<gtk::glib::Object>().flatten() {
+        if let Ok(g) = c.downcast::<gtk::GestureClick>() {
+            g.set_propagation_phase(gtk::PropagationPhase::Bubble);
+        }
+    }
     if gone {
         button.add_css_class("dim");
     }

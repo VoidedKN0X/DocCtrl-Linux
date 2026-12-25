@@ -37,7 +37,8 @@ impl Window {
         let nav = adw::NavigationView::new();
         let toasts = adw::ToastOverlay::new();
         toasts.set_child(Some(&nav));
-        let win = adw::ApplicationWindow::builder().application(app).title("DocCtrl").default_width(400).default_height(800).width_request(360).height_request(294).content(&toasts).build();
+        let win = adw::ApplicationWindow::builder().application(app).title("DocCtrl").default_width(400).default_height(800).width_request(360).height_request(294).build();
+        crate::ui::cover::install(&win, &toasts);
         win.connect_close_request(|_| {
             lock::left_app();
             // The open document saves where you were.
@@ -50,8 +51,11 @@ impl Window {
             if !w.is_active() {
                 lock::left_app();
                 crate::ui::reader::save_all();
-            } else if lock::needs_unlock() {
-                me.show_lock();
+            } else {
+                if lock::needs_unlock() {
+                    me.show_lock();
+                }
+                crate::data::away::here();
             }
         });
         // Closed screens are freed (release.rs).
@@ -65,6 +69,10 @@ impl Window {
         CURRENT.with(|c| c.borrow().clone())
     }
     pub fn present(&self) {
+        // Locked before it's on the screen again, not once it is.
+        if lock::enabled() && lock::needs_unlock() {
+            self.show_lock();
+        }
         self.0.win.present();
     }
     pub fn widget(&self) -> &adw::ApplicationWindow {
@@ -131,7 +139,7 @@ impl Window {
     }
 
     pub fn show_lock(&self) {
-        if self.0.nav.visible_page().and_then(|p| p.tag()).as_deref() == Some("lock") {
+        if crate::ui::cover::shown(&self.0.win) {
             return;
         }
         lock::lock();
