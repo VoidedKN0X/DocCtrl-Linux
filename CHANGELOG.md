@@ -4,6 +4,10 @@ What changed in each release of DocCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.DocCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.12 (2026-12-25)
+
+the recent page says when your list can't be opened instead of 'Nothing read yet', and the list comes back by itself. A settings file is no longer saved without a word when something in it is missing. Damaged files are kept and mentioned, and the app lock stays on. **New:** short vibrations in the same places as on Android, following the phone's feedback setting. Seen on a phone with made-up documents: the update with a PIN, damaged files, a keyring that doesn't answer, saving and restoring settings, and 'Forgot PIN?'. The vibrations themselves were not felt by anyone yet.
+
 ## v1.0.11 (2026-12-24)
 
 If your phone's keyring doesn't answer, DocCtrl now says that your PIN couldn't be checked. Going by the code, it could be counted as a wrong PIN before. Turning off the app lock or "Forgot PIN?" then leaves the lock on, with your recent documents kept, until the keyring answers. After wrong PINs, a wait that is over no longer starts again when you open DocCtrl again.
