@@ -223,7 +223,7 @@ fn backup_group(win: &Window, col: &gtk::Box) {
             if !can(&w2, t("No file was written")) {
                 return;
             }
-            let ok = file.path().is_some_and(|p| std::fs::write(p, text).is_ok());
+            let ok = file.path().is_some_and(|p| crate::data::save_as::write(&p, text.as_bytes()).is_ok());
             if ok && backup_whole::said_missing(w2.widget(), &made_of()) {
                 return;
             }
@@ -315,19 +315,33 @@ fn privacy_group(win: &Window, col: &gtk::Box, s: &settings::Settings) {
         let fp_on = lock::fingerprint_enabled();
         let fp = switch_row(t("Unlock with fingerprint"), Some(t("Your fingerprint, checked by the phone itself. The PIN is still needed after a restart and every 72 hours.")), Some("auth-fingerprint-symbolic"), fp_on, {
             let w = win.clone();
+            // (Left without the PIN: the row is right again when this page shows, below.)
             move |on| {
-                let w = w.clone();
-                rt::spawn_local(async move {
-                    if !on {
-                        rt::run(lock::disable_fingerprint()).await;
+                if on == lock::fingerprint_enabled() {
+                    return;
+                }
+                if !on {
+                    rt::spawn_local(async { rt::run(lock::disable_fingerprint()).await });
+                    return;
+                }
+                let (w2, at) = (w.clone(), lock::locks());
+                crate::ui::lock::before_fingerprint(&w, std::rc::Rc::new(move || {
+                    if lock::locks() != at {
                         return;
                     }
-                    let ok = lock::verify_fingerprint().await && rt::run(lock::enable_fingerprint()).await;
-                    if !ok {
-                        w.toast(t("Couldn't set up fingerprint unlock"));
+                    let w = w2.clone();
+                    w.toast(t("Touch the fingerprint sensor"));
+                    rt::spawn_local(async move {
+                        let ok = lock::verify_fingerprint_since(at).await && rt::run(lock::enable_fingerprint()).await;
+                        if lock::locks() != at {
+                            return;
+                        }
+                        if !ok {
+                            w.toast(t("Couldn't set up fingerprint unlock"));
+                        }
                         events::emit(Event::Settings);
-                    }
-                });
+                    });
+                }));
             }
         });
         if !fp_on {
@@ -341,6 +355,7 @@ fn privacy_group(win: &Window, col: &gtk::Box, s: &settings::Settings) {
                 }
             });
         }
+        fp.connect_map(|r| r.set_active(lock::fingerprint_enabled()));
         g.add(&fp);
         g.add(&choice(win, t("Lock again"), "alarm-symbolic", LOCK_TIMEOUTS.iter().map(|s| (*s, lock_timeout_label(*s).to_string())).collect(), s.lock_timeout, |v| set(|s| s.lock_timeout = v)));
     }

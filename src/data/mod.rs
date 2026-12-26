@@ -12,5 +12,6 @@ pub(crate) use crate::intact;
 pub mod paths;
 pub mod recents;
 pub mod reset;
+pub mod save_as;
 pub mod sealed;
 pub mod settings;

@@ -60,6 +60,7 @@ mod i18n;
 #[allow(dead_code)]
 mod intact;
 mod rt;
+mod saved;
 mod sandbox;
 mod theme;
 mod ui;

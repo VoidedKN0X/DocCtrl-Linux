@@ -67,6 +67,8 @@ impl Default for Settings {
 }
 
 static CACHE: Mutex<Option<Settings>> = Mutex::new(None);
+/// One change at a time: two threads would each save what the other hadn't changed yet.
+static CHANGING: Mutex<()> = Mutex::new(());
 
 pub fn path() -> std::path::PathBuf {
     paths::config_dir().join("settings.json")
@@ -111,11 +113,13 @@ pub fn load() -> Settings {
 /// Saves a change; returns the settings after it. A failing disk drops the change from the file
 /// but never closes the app.
 pub fn update(f: impl FnOnce(&mut Settings)) -> Settings {
+    let _one = CHANGING.lock();
     let mut s = load();
     f(&mut s);
     let s = clean(s);
     *CACHE.lock().unwrap() = Some(s.clone());
-    let _ = crate::intact::write(&path(), &serde_json::to_vec_pretty(&s).unwrap_or_default());
+    // (Not written: that is said, saved.rs.)
+    crate::saved::json(&s, |b| crate::intact::write(&path(), b));
     s
 }
 

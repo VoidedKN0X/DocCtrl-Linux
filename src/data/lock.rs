@@ -256,6 +256,10 @@ async fn store_pin(pin: &str, key: &[u8; 32]) -> bool {
 
 /// Turns the app lock on with [pin].
 pub async fn set_up(pin: String) -> bool {
+    // Never over a lock that's on: that would replace its PIN without asking for it.
+    if enabled() {
+        return false;
+    }
     guard::ask_again();
     let mut key = [0u8; 32];
     rand::thread_rng().fill_bytes(&mut key);
@@ -288,8 +292,22 @@ pub async fn change_pin(pin: String) -> bool {
 /// still on as it was: the mark left there would bring the lock back with no PIN that opens it, so that
 /// goes first.
 pub async fn disable() -> bool {
+    turn_off(None).await
+}
+
+/// The same for a request made when the app had been locked `at` times: when the lock came on meanwhile, it stays on.
+pub async fn disable_since(at: u32) -> bool {
+    turn_off(Some(at)).await
+}
+
+async fn turn_off(at: Option<u32>) -> bool {
     guard::ask_again();
     if !tokio::task::spawn_blocking(|| guard::mark_clear(crate::app_id())).await.unwrap_or(false) {
+        return false;
+    }
+    // (The keyring can take long to answer.)
+    if at.is_some_and(|at| locks() != at) {
+        sync_mark().await;
         return false;
     }
     if !FILE.turn_off() {
@@ -431,12 +449,20 @@ pub async fn reset() -> bool {
 
 // ---------- Locking and unlocking the app ----------
 
+/// How often the app was locked: a request from before that has ended.
+static LOCKS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+pub fn locks() -> u32 {
+    LOCKS.load(Ordering::SeqCst)
+}
+
 /// Locks now: the key leaves memory.
 pub fn lock() {
     if !enabled() {
         return;
     }
     LOCKED.store(true, Ordering::SeqCst);
+    LOCKS.fetch_add(1, Ordering::SeqCst);
     drop_key();
 }
 
@@ -462,6 +488,22 @@ pub fn needs_unlock() -> bool {
 
 /// Fingerprint check through fprintd (net.reactivated.Fprint), when the phone has it.
 pub async fn verify_fingerprint() -> bool {
+    verify_until(std::future::pending()).await
+}
+
+/// The same for a request made when the app had been locked `at` times: it ends when the lock comes on, and the reader is
+/// free again.
+pub async fn verify_fingerprint_since(at: u32) -> bool {
+    verify_until(async move {
+        while locks() == at {
+            gtk::glib::timeout_future(std::time::Duration::from_millis(200)).await;
+        }
+    })
+    .await
+        && locks() == at
+}
+
+async fn verify_until(left: impl std::future::Future<Output = ()>) -> bool {
     use gtk::gio;
     let Ok(conn) = gio::bus_get_future(gio::BusType::System).await else { return false };
     let Ok(dev) = conn
@@ -488,7 +530,7 @@ pub async fn verify_fingerprint() -> bool {
     });
     let started = conn.call_future(Some("net.reactivated.Fprint"), &path, iface, "VerifyStart", Some(&("any",).into()), None, gio::DBusCallFlags::NONE, 5000).await.is_ok();
     let ok = if started {
-        match futures_util::future::select(Box::pin(rx.recv()), Box::pin(gtk::glib::timeout_future_seconds(30))).await {
+        match futures_util::future::select(Box::pin(rx.recv()), Box::pin(futures_util::future::select(Box::pin(gtk::glib::timeout_future_seconds(30)), Box::pin(left)))).await {
             futures_util::future::Either::Left((r, _)) => r.unwrap_or(false),
             futures_util::future::Either::Right(_) => false,
         }
