@@ -4,6 +4,18 @@ What changed in each release of DocCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.DocCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.14 (2026-12-26)
+
+Saving a filled-in PDF form over the original could leave an empty file. It happened when you changed a field, went back, chose "Save a copy" and picked the original's own name. The document was lost then, also when you picked a link to it. Only filled-in forms saved over the original were concerned (seen on a PC with the phone's system). Now the copy is made whole first and then put in the original's place in one step. When it can't be saved, for example because the storage is full or the folder is read only, DocCtrl says so and the original stays as it was.
+
+The "More" menu of an open document works again. Every line in it was grey: contents and bookmarks, all pages, page colours, "Open with", "Save a copy", properties, and bigger or smaller text in books.
+
+A folder you made read only stays read only for DocCtrl too.
+
+When a fingerprint is added to or removed from your phone, fingerprint unlock turns off, and the lock page says so. If you unlock with a fingerprint, you enter your PIN once after this update. The fingerprint reader is given back when you leave DocCtrl, and the question comes back by itself when you return. The PIN pages in Settings have a back button, and the dots of a long PIN fit the screen in large text. In questions, the buttons show their whole text. A screen reader now says the name of the delete key on the PIN page. A click with a mouse on a scanned page no longer says that there is no text to select.
+
+Tried on a Fairphone 6 with made-up documents and a stand-in fingerprint reader: a filled-in form and a book saved over themselves, a form of 100 MB too, the menu of a PDF, a book and a comic, the update with a PIN. Tried on a PC with the phone's system: a full storage, a read-only folder and disk, links, every line of the menu, large text. Not tried: a document that doesn't fit in the memory, and a real finger.
+
 ## v1.0.13 (2026-12-26)
 
 When something can't be saved, for example because the phone's storage is full, DocCtrl says so. Saving settings to a file no longer cuts an older file short when the storage is full. Turning on "Unlock with fingerprint" asks for your PIN first. When you leave the PIN page in Settings while the PIN is being checked, nothing is turned on or off afterwards, and when DocCtrl locks while the lock is being turned off, it stays locked. Checked with made-up documents on a Fairphone 6 and on a PC with the phone's system (the full storage only on the PC). Not tried: a real finger.

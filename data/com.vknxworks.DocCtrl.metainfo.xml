@@ -96,6 +96,12 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.14" date="2026-12-26">
+      <description>
+        <p>Saving a filled-in PDF form over the original could leave an empty file. It happened when you changed a field, went back, chose "Save a copy" and picked the original's own name. The document was lost then, also when you picked a link to it. Only filled-in forms saved over the original were concerned (seen on a PC with the phone's system). Now the copy is made whole first and then put in the original's place in one step. When it can't be saved, for example because the storage is full or the folder is read only, DocCtrl says so and the original stays as it was.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/DocCtrl-Linux/releases/tag/v1.0.14</url>
+    </release>
     <release version="1.0.13" date="2026-12-26">
       <description>
         <p>When something can't be saved, for example because the phone's storage is full, DocCtrl says so. Saving settings to a file no longer cuts an older file short when the storage is full. Turning on "Unlock with fingerprint" asks for your PIN first. When you leave the PIN page in Settings while the PIN is being checked, nothing is turned on or off afterwards, and when DocCtrl locks while the lock is being turned off, it stays locked. Checked with made-up documents on a Fairphone 6 and on a PC with the phone's system (the full storage only on the PC). Not tried: a real finger.</p>
