@@ -4,6 +4,10 @@ What changed in each release of DocCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.DocCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.13 (2026-12-26)
+
+When something can't be saved, for example because the phone's storage is full, DocCtrl says so. Saving settings to a file no longer cuts an older file short when the storage is full. Turning on "Unlock with fingerprint" asks for your PIN first. When you leave the PIN page in Settings while the PIN is being checked, nothing is turned on or off afterwards, and when DocCtrl locks while the lock is being turned off, it stays locked. Checked with made-up documents on a Fairphone 6 and on a PC with the phone's system (the full storage only on the PC). Not tried: a real finger.
+
 ## v1.0.12 (2026-12-25)
 
 the recent page says when your list can't be opened instead of 'Nothing read yet', and the list comes back by itself. A settings file is no longer saved without a word when something in it is missing. Damaged files are kept and mentioned, and the app lock stays on. **New:** short vibrations in the same places as on Android, following the phone's feedback setting. Seen on a phone with made-up documents: the update with a PIN, damaged files, a keyring that doesn't answer, saving and restoring settings, and 'Forgot PIN?'. The vibrations themselves were not felt by anyone yet.
