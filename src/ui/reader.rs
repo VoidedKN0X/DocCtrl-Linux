@@ -434,7 +434,6 @@ impl Reader {
         menu_btn.update_property(&[gtk::accessible::Property::Label(t("More"))]);
         bar.pack_end(&menu_btn);
         me.setup_actions(&menu_btn);
-        np.insert_action_group("doc", Some(&me.actions));
 
         // The view: where you were, how it fits, its colours.
         let (fit, zoom, rot, single) = match &rec {
@@ -939,6 +938,7 @@ impl Reader {
                 let w = self.win.clone();
                 let d = adw::AlertDialog::new(Some(t("Open this link?")), Some(&f("The document links to:\n{uri}\n\nIt opens in your browser, outside DocCtrl.", &[("uri", &uri)])));
                 d.add_responses(&[("cancel", t("Cancel")), ("copy", t("Copy link")), ("ok", t("Open"))]);
+                d.connect_map(|d| crate::ui::widgets::whole_buttons(d.upcast_ref()));
                 d.set_response_appearance("ok", adw::ResponseAppearance::Suggested);
                 d.set_default_response(Some("cancel"));
                 d.connect_response(None, move |_, r| match r {
@@ -1025,8 +1025,11 @@ impl Reader {
             return true;
         };
         if text.chars.is_empty() {
-            self.win.toast(t("There's no text on this page to select (it may be a scan)"));
-            return true;
+            // (Only for a long press: every click of a mouse comes here too, also one on a form field.)
+            if word {
+                self.win.toast(t("There's no text on this page to select (it may be a scan)"));
+            }
+            return word;
         }
         let Some(i) = nearest_char(&text, px, py, 14.0) else { return false };
         let (a, b) = if word { word_at(&text.chars, i) } else { (i, i) };
@@ -1476,6 +1479,8 @@ impl Reader {
         let print_item = gio::MenuItem::new(Some(t("Print…")), Some("doc.print"));
         more.append(Some(t("Document properties")), Some("doc.props"));
         menu.append_section(None, &more);
+        // On the button itself: from the page around it the menu doesn't find them, and every line is grey.
+        button.insert_action_group("doc", Some(&self.actions));
         button.set_menu_model(Some(&menu));
         // Print shows only when the phone has a printer (GTK finds one).
         if self.kind == Kind::Pdf {
@@ -1660,8 +1665,8 @@ impl Reader {
                 let (info, src, weak) = (info.clone(), src.clone(), weak.clone());
                 Box::pin(async move {
                     let r = match &info {
-                        Some(i) => i.save(dest).await,
-                        None => rt::thread(move || std::fs::copy(&src, &dest).map(|_| ()).map_err(|e| e.to_string())).await,
+                        Some(i) => i.save(src, dest).await,
+                        None => rt::thread(move || crate::data::save_copy::copy(&src, &dest)).await,
                     };
                     if r.is_ok() {
                         if let Some(me) = weak.upgrade() {
@@ -1703,6 +1708,7 @@ impl Reader {
         }
         let d = adw::AlertDialog::new(Some(t("Save the filled-in form?")), Some(t("Your entries are only in DocCtrl until you save a copy of the document.")));
         d.add_responses(&[("cancel", t("Cancel")), ("discard", t("Discard")), ("save", t("Save a copy…"))]);
+        d.connect_map(|d| crate::ui::widgets::whole_buttons(d.upcast_ref()));
         d.set_response_appearance("discard", adw::ResponseAppearance::Destructive);
         d.set_response_appearance("save", adw::ResponseAppearance::Suggested);
         d.set_default_response(Some("save"));

@@ -13,6 +13,7 @@ pub mod forms;
 pub mod home;
 pub mod library;
 pub mod cover;
+pub mod fit;
 pub mod lock;
 pub mod outline;
 pub mod pages;

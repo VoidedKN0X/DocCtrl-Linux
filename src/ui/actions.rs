@@ -55,6 +55,7 @@ pub fn text_dialog(win: &Window, title: &str, body: Option<&str>, initial: &str,
     lb.append(&e);
     d.set_extra_child(Some(&lb));
     d.add_responses(&[("cancel", t("Cancel")), ("ok", confirm_label)]);
+    d.connect_map(|d| crate::ui::widgets::whole_buttons(d.upcast_ref()));
     d.set_response_appearance("ok", adw::ResponseAppearance::Suggested);
     d.set_default_response(Some("ok"));
     d.set_response_enabled("ok", valid(initial));

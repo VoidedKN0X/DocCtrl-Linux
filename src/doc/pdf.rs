@@ -699,16 +699,44 @@ fn props(doc: &Doc) -> Props {
     }
 }
 
-fn save(doc: &Doc, path: &Path) -> Result<(), String> {
-    let uri = glib::filename_to_uri(path, None).map_err(|e| e.message().to_string())?;
-    let uri = cstr(uri.as_str());
+/// Whether a document of this size can be held in memory once more: half of what is free, at most.
+fn room(size: u64, meminfo: &str) -> bool {
+    let free = meminfo.lines().find_map(|l| l.strip_prefix("MemAvailable:")?.trim().strip_suffix("kB")?.trim().parse::<u64>().ok());
+    free.is_none_or(|kb| size <= kb * 512)
+}
+
+/// Saves a copy, with what was filled in, to the file the user chose (`source`, the document's own, too).
+fn save(doc: &Doc, password: Option<&str>, source: &Path, chosen: &Path) -> Result<(), String> {
+    use std::io::Seek;
+    use std::os::fd::FromRawFd;
+    // In memory first: poppler reads from the document meanwhile, and doesn't notice a full disk.
+    let size = source.metadata().map_err(|e| e.to_string())?.len();
+    if !room(size, &std::fs::read_to_string("/proc/meminfo").unwrap_or_default()) {
+        return Err(std::io::Error::from_raw_os_error(libc::ENOMEM).to_string());
+    }
+    let fd = unsafe { libc::memfd_create(c"docctrl-copy".as_ptr(), libc::MFD_CLOEXEC) };
+    if fd < 0 {
+        return Err(std::io::Error::last_os_error().to_string());
+    }
+    let mut made = unsafe { std::fs::File::from_raw_fd(fd) };
+    // (By this name: poppler_document_save_to_fd leaves the last part of the file unwritten.)
+    let uri = cstr(&format!("file:///proc/self/fd/{fd}"));
     let mut err: *mut glib::ffi::GError = std::ptr::null_mut();
     let ok = unsafe { poppler_document_save(doc.0, uri.as_ptr(), &mut err) } != 0;
     if !err.is_null() {
         let e: glib::Error = unsafe { from_glib_full(err) };
         return Err(e.message().to_string());
     }
-    if ok { Ok(()) } else { Err(String::new()) }
+    if !ok {
+        return Err(String::new());
+    }
+    made.rewind().map_err(|e| e.to_string())?;
+    let pages = doc.pages();
+    crate::data::save_copy::write(source, chosen, &mut made, &|p| match open(&Src::File(p.to_path_buf()), password) {
+        Ok(d) if d.pages() == pages => Ok(()),
+        Err(OpenError::Other(e)) => Err(e),
+        _ => Err(String::new()),
+    })
 }
 
 // ---------- The info worker ----------
@@ -730,7 +758,7 @@ enum Req {
     Notes(async_channel::Sender<Vec<Note>>),
     FindDest(String, async_channel::Sender<Target>),
     Form(FormChange, async_channel::Sender<()>),
-    Save(PathBuf, async_channel::Sender<Result<(), String>>),
+    Save { source: PathBuf, chosen: PathBuf, reply: async_channel::Sender<Result<(), String>> },
 }
 
 struct Search {
@@ -750,7 +778,7 @@ pub struct Info {
 }
 
 impl Info {
-    fn spawn(doc: Doc) -> Info {
+    fn spawn(doc: Doc, password: Option<String>) -> Info {
         let (tx, rx) = std::sync::mpsc::channel::<Req>();
         let generation = Arc::new(AtomicU64::new(0));
         let g2 = generation.clone();
@@ -808,8 +836,8 @@ impl Info {
                             apply_form(&doc, &c);
                             let _ = r.send_blocking(());
                         }
-                        Some(Req::Save(p, r)) => {
-                            let _ = r.send_blocking(save(&doc, &p));
+                        Some(Req::Save { source, chosen, reply }) => {
+                            let _ = reply.send_blocking(save(&doc, password.as_deref(), &source, &chosen));
                         }
                         None => {}
                     }
@@ -866,8 +894,9 @@ impl Info {
     pub async fn form(&self, c: FormChange) {
         self.ask(|r| Req::Form(c, r)).await;
     }
-    pub async fn save(&self, path: PathBuf) -> Result<(), String> {
-        self.ask(|r| Req::Save(path, r)).await.unwrap_or(Err(String::new()))
+    /// `source` is the document's own file.
+    pub async fn save(&self, source: PathBuf, chosen: PathBuf) -> Result<(), String> {
+        self.ask(|reply| Req::Save { source, chosen, reply }).await.unwrap_or(Err(String::new()))
     }
     /// Starts a search from page [start] round to the page before it; an earlier one stops.
     pub fn search(&self, query: &str, flags: u32, start: usize) -> async_channel::Receiver<SearchMsg> {
@@ -903,7 +932,7 @@ pub fn open_all(src: &Src, password: Option<&str>, workers: usize) -> Result<Ope
         renderers.push(Box::new(Renderer::new(open(src, password)?, shared.clone())));
     }
     let print = open(src, password)?;
-    Ok(Opened { sizes, labels, renderers, info: Info::spawn(first), print })
+    Ok(Opened { sizes, labels, renderers, info: Info::spawn(first, password.map(|p| p.to_string())), print })
 }
 
 
@@ -978,6 +1007,14 @@ mod tests {
     }
 
     #[test]
+    fn too_large_for_memory_is_known_before() {
+        let info = "MemTotal:        7000000 kB\nMemFree:          100000 kB\nMemAvailable:    2000000 kB\n";
+        assert!(room(1_000_000 * 1024, info));
+        assert!(!room(1_000_001 * 1024, info));
+        assert!(room(u64::MAX, ""), "not known: tried");
+    }
+
+    #[test]
     fn forms_fill_and_save() {
         let Some(d) = docs() else { return };
         let o = open_all(&Src::File(d.join("form.pdf")), None, 1).expect("opens");
@@ -994,13 +1031,29 @@ mod tests {
         block(o.info.form(FormChange::Button(by("agree").id, true)));
         block(o.info.form(FormChange::Choice(by("colour").id, vec![2])));
         let out = std::env::temp_dir().join(format!("docctrl-form-{}.pdf", std::process::id()));
-        block(o.info.save(out.clone())).expect("saves");
+        block(o.info.save(d.join("form.pdf"), out.clone())).expect("saves");
         let o2 = open_all(&Src::File(out.clone()), None, 1).expect("reopens");
         let pi = block(o2.info.page_info(0)).unwrap();
         let by = |n: &str| pi.fields.iter().find(|f| f.name == n).cloned().unwrap();
         assert!(matches!(&by("name").kind, FieldKind::Text { value, .. } if value == "Sam"));
         assert!(matches!(by("agree").kind, FieldKind::Check(true)));
         assert!(matches!(&by("colour").kind, FieldKind::Choice { selected, .. } if selected == &vec![2]));
+        // Over the document itself while it is open: it holds the change, and the open one goes on.
+        block(o2.info.form(FormChange::Text(by("name").id, "Kim".into())));
+        block(o2.info.save(out.clone(), out.clone())).expect("saves over itself");
+        assert!(block(o2.info.page_info(0)).is_some());
+        block(o2.info.save(out.clone(), out.clone())).expect("and once more");
+        let o3 = open_all(&Src::File(out.clone()), None, 1).expect("reopens");
+        let pi = block(o3.info.page_info(0)).unwrap();
+        assert!(pi.fields.iter().any(|f| matches!(&f.kind, FieldKind::Text { value, .. } if value == "Kim")));
+        std::fs::remove_file(out).ok();
+        // One with a password keeps it.
+        let out = std::env::temp_dir().join(format!("docctrl-locked-{}.pdf", std::process::id()));
+        std::fs::copy(d.join("encrypted.pdf"), &out).unwrap();
+        let o = open_all(&Src::File(out.clone()), Some("secret"), 1).expect("opens");
+        block(o.info.save(out.clone(), out.clone())).expect("saves over itself");
+        assert!(matches!(open(&Src::File(out.clone()), None), Err(OpenError::Password)));
+        assert_eq!(open(&Src::File(out.clone()), Some("secret")).unwrap().pages(), 3);
         std::fs::remove_file(out).ok();
     }
 

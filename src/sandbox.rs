@@ -61,6 +61,23 @@ pub fn enter() {
         // Map you to yourself, so files, the session bus and the keyring see the same user.
         let ok = write_file("/proc/self/setgroups", "deny") && write_file("/proc/self/uid_map", &format!("{uid} {uid} 1")) && write_file("/proc/self/gid_map", &format!("{gid} {gid} 1"));
         BLOCKED.store(ok && libc::getuid() == uid, Ordering::SeqCst);
+        drop_rights();
+    }
+}
+
+/// The new namespace gives every right over your own files, so also over folders you made read only: those are given up.
+unsafe fn drop_rights() {
+    #[repr(C)]
+    struct Header {
+        version: u32,
+        pid: libc::c_int,
+    }
+    // Version 3 has two words each of effective, permitted and inheritable.
+    let header = Header { version: 0x2008_0522, pid: 0 };
+    let none = [[0u32; 3]; 2];
+    unsafe {
+        libc::syscall(libc::SYS_capset, &header as *const Header, none.as_ptr());
+        libc::prctl(libc::PR_CAP_AMBIENT, libc::PR_CAP_AMBIENT_CLEAR_ALL as libc::c_ulong, 0 as libc::c_ulong, 0 as libc::c_ulong, 0 as libc::c_ulong);
     }
 }
 

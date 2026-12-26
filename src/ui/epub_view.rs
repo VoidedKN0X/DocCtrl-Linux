@@ -165,7 +165,6 @@ impl EpubView {
         let menu_btn = gtk::MenuButton::builder().icon_name("view-more-symbolic").css_classes(["square-button"]).tooltip_text(t("More")).valign(gtk::Align::Center).build();
         bar.pack_end(&menu_btn);
         me.setup_menu(&menu_btn);
-        np.insert_action_group("book", Some(&me.actions));
         me.wire_search();
         me.wire_links();
         // Text no wider than a comfortable line on big screens (the width shows in the
@@ -740,7 +739,7 @@ impl EpubView {
             let src = me.path.clone();
             crate::ui::actions::save_copy(&me.win, &me.name, Rc::new(move |dest| {
                 let src = src.clone();
-                Box::pin(async move { rt::thread(move || std::fs::copy(&src, &dest).map(|_| ()).map_err(|e| e.to_string())).await })
+                Box::pin(async move { rt::thread(move || crate::data::save_copy::copy(&src, &dest)).await })
             }));
         }));
         let serif = gio::SimpleAction::new_stateful("serif", None, &settings::load().serif.to_variant());
@@ -780,6 +779,8 @@ impl EpubView {
         more.append(Some(t("Save a copy…")), Some("book.save"));
         more.append(Some(t("Book details")), Some("book.props"));
         menu.append_section(None, &more);
+        // On the button itself: from the page around it the menu doesn't find them, and every line is grey.
+        button.insert_action_group("book", Some(&self.actions));
         button.set_menu_model(Some(&menu));
     }
 
