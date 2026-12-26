@@ -77,6 +77,9 @@ Part of the Ctrl series by VKNXWorks, in the Ctrl Tonal look with a slate accent
 - **Look:** theme System / Light / Dark / Black, colour from the wallpaper (the phone's accent) on by
   default, reduce transparency; the floating tab bar over a blur of what scrolls under it, 28-pixel cards and the 20-pixel gutters of the
   Ctrl series; the phone's own fonts
+- **Short vibrations** when you switch tabs, flip a switch or type your PIN; a firmer one when you
+  hold a word to select text and after a wrong PIN. They follow the phone's own feedback setting
+  (feedbackd): on silent nothing vibrates. The app has no switch of its own for them.
 - English, Dutch, French and German
 
 ## Install
