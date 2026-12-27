@@ -12,6 +12,15 @@ use gtk::prelude::*;
 
 use super::archive;
 use super::pool::{self, Backend, JobKey, Pixels};
+use crate::i18n::t;
+use crate::picsize;
+
+const TOO_LARGE: &str = "This picture is too large to show here";
+
+/// Why a picture inside a book or a comic isn't decoded, if it isn't: too many pixels, or a kind whose size can't be read.
+pub fn refused(b: &[u8]) -> Option<&'static str> {
+    (!picsize::opens(b, picsize::OWN)).then(|| if picsize::size(b).is_some() { TOO_LARGE } else { "Can't show this picture" })
+}
 
 /// Pictures bigger than this aren't read (a broken or hostile file).
 const MAX_IMAGE: usize = 256 * 1024 * 1024;
@@ -87,6 +96,10 @@ pub fn size_of(b: &[u8]) -> Option<(u32, u32)> {
 
 /// Decodes a picture into premultiplied BGRA (cairo's ARGB32).
 fn decode(bytes: Vec<u8>) -> Option<(i32, i32, usize, Vec<u8>)> {
+    if !picsize::opens(&bytes, picsize::OWN) {
+        return None;
+    }
+    let _turn = picsize::turn_for(&bytes);
     let tex = gdk::Texture::from_bytes(&glib::Bytes::from_owned(bytes)).ok()?;
     let mut d = gdk::TextureDownloader::new(&tex);
     d.set_format(gdk::MemoryFormat::B8g8r8a8Premultiplied);
@@ -134,6 +147,8 @@ pub fn open_comic(path: &Path) -> Result<(Vec<ImgSrc>, Vec<(f64, f64)>), String>
     let mut last = (1000.0, 1500.0);
     for (name, s) in &found {
         let s = match s {
+            // Its page only has the sentence: as large as the page before, or the others become specks.
+            Some((w, h)) if picsize::pixels(*w, *h) > picsize::OWN => last,
             Some((w, h)) => (*w as f64, *h as f64),
             // A format whose size the first bytes don't tell (AVIF, JPEG XL): decode it once.
             None => archive::read(path, name, MAX_IMAGE).and_then(decode).map(|(w, h, _, _)| (w as f64, h as f64)).unwrap_or(last),
@@ -154,11 +169,24 @@ pub fn open_image(path: &Path) -> Result<(Vec<ImgSrc>, Vec<(f64, f64)>), String>
         b.truncate(n);
         b
     };
+    if picsize::size(&head).is_some_and(|(w, h)| picsize::pixels(w, h) > picsize::OWN) {
+        return Err(t(TOO_LARGE).into());
+    }
     let size = match size_of(&head) {
         Some((w, h)) => (w as f64, h as f64),
         None => read_src(&src).and_then(decode).map(|(w, h, _, _)| (w as f64, h as f64)).ok_or_else(String::new)?,
     };
     Ok((vec![src], vec![size]))
+}
+
+/// A page whose picture isn't opened says so.
+fn sentence(cr: &gtk::cairo::Context, (w, h): (f64, f64), text: &str) {
+    cr.set_source_rgb(0.35, 0.35, 0.35);
+    cr.set_font_size(100.0);
+    let Ok(e) = cr.text_extents(text) else { return };
+    cr.set_font_size(100.0 * w * 0.8 / e.width().max(1.0));
+    cr.move_to(w * 0.1, h / 2.0);
+    let _ = cr.show_text(text);
 }
 
 struct Decoded {
@@ -188,7 +216,11 @@ impl Backend for Renderer {
         let dec = match pos {
             Some(p) => self.cache.remove(p),
             None => {
-                let (w, h, stride, data) = decode(read_src(self.pages.get(i)?)?)?;
+                let bytes = read_src(self.pages.get(i)?)?;
+                if let Some(why) = refused(&bytes) {
+                    return pool::draw_job(key, size, |cr| sentence(cr, size, t(why)));
+                }
+                let (w, h, stride, data) = decode(bytes)?;
                 let surface = gtk::cairo::ImageSurface::create_for_data(data, gtk::cairo::Format::ARgb32, w, h, stride as i32).ok()?;
                 Decoded { page: i, surface }
             }

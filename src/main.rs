@@ -59,6 +59,7 @@ mod i18n;
 // (Shared by the Ctrl apps: not every app uses all of it.)
 #[allow(dead_code)]
 mod intact;
+mod picsize;
 mod rt;
 mod saved;
 mod sandbox;

@@ -14,6 +14,7 @@ use gtk::{gdk, gio, glib};
 use crate::data::{recents, settings};
 use crate::doc::epub::{Block, Book, Span};
 use crate::i18n::{f, t};
+use crate::picsize;
 use crate::rt;
 use crate::ui::reader::TempFile;
 use crate::ui::widgets::*;
@@ -413,6 +414,11 @@ impl EpubView {
                             }
                             continue;
                         };
+                        if let Some(why) = crate::doc::images::refused(&bytes) {
+                            b.insert_with_tags_by_name(&mut it, &format!("[{}]", t(why)), &["center"]);
+                            b.insert(&mut it, "\n");
+                            continue;
+                        }
                         let (w, h) = crate::doc::images::size_of(&bytes).map(|(w, h)| (w as i32, h as i32)).unwrap_or((300, 200));
                         let anchor = b.create_child_anchor(&mut it);
                         let start = b.iter_at_offset(it.offset() - 1);
@@ -428,7 +434,11 @@ impl EpubView {
                         self.text.add_child_at_anchor(&pic, &anchor);
                         let p2 = pic.downgrade();
                         rt::spawn_local(async move {
-                            let tex = rt::thread(move || gdk::Texture::from_bytes(&glib::Bytes::from_owned(bytes)).ok()).await;
+                            let tex = rt::thread(move || {
+                                let _turn = picsize::turn_for(&bytes);
+                                gdk::Texture::from_bytes(&glib::Bytes::from_owned(bytes)).ok()
+                            })
+                            .await;
                             if let (Some(p), Some(tex)) = (p2.upgrade(), tex) {
                                 p.set_paintable(Some(&tex));
                             }
@@ -902,7 +912,7 @@ impl EpubView {
         if path.exists() {
             return;
         }
-        let first = self.book.chapters.iter().flat_map(|c| c.blocks.iter()).find_map(|b| if let Block::Picture(src, _) = b { self.book.pictures.get(src).cloned() } else { None });
+        let first = self.book.chapters.iter().flat_map(|c| c.blocks.iter()).find_map(|b| if let Block::Picture(src, _) = b { self.book.pictures.get(src).filter(|b| picsize::opens(b, picsize::OWN)).cloned() } else { None });
         if let Some(bytes) = first {
             let uri = self.uri.clone();
             rt::spawn_local(async move {
