@@ -4,6 +4,13 @@ What changed in each release of DocCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.DocCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.15 (2026-12-27)
+
+Leaving Settings while DocCtrl asked for your finger could still turn fingerprint unlock on. The question now ends when you leave the page. (Seen on a Fairphone 6 with a stand-in fingerprint reader; not tried with a real finger.)
+
+- A picture that says it is larger than 110 megapixels isn't opened any more, also inside a book or a comic; you read "This picture is too large to show here". A small file can claim any size, and opening it could take all of the phone's memory, going by the code.
+- **Changed:** pictures of a rare kind (PNM) inside a book or a comic aren't shown any more; "Can't show this picture" stands there, because their size can't be checked first.
+
 ## v1.0.14 (2026-12-26)
 
 Saving a filled-in PDF form over the original could leave an empty file. It happened when you changed a field, went back, chose "Save a copy" and picked the original's own name. The document was lost then, also when you picked a link to it. Only filled-in forms saved over the original were concerned (seen on a PC with the phone's system). Now the copy is made whole first and then put in the original's place in one step. When it can't be saved, for example because the storage is full or the folder is read only, DocCtrl says so and the original stays as it was.

@@ -96,6 +96,12 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.15" date="2026-12-27">
+      <description>
+        <p>Leaving Settings while DocCtrl asked for your finger could still turn fingerprint unlock on. The question now ends when you leave the page. (Seen on a Fairphone 6 with a stand-in fingerprint reader; not tried with a real finger.)</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/DocCtrl-Linux/releases/tag/v1.0.15</url>
+    </release>
     <release version="1.0.14" date="2026-12-26">
       <description>
         <p>Saving a filled-in PDF form over the original could leave an empty file. It happened when you changed a field, went back, chose "Save a copy" and picked the original's own name. The document was lost then, also when you picked a link to it. Only filled-in forms saved over the original were concerned (seen on a PC with the phone's system). Now the copy is made whole first and then put in the original's place in one step. When it can't be saved, for example because the storage is full or the folder is read only, DocCtrl says so and the original stays as it was.</p>
