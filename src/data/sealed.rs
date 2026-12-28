@@ -286,14 +286,14 @@ fn fetch_key() -> Option<[u8; 32]> {
     let find = async move {
         // Through the series' one keyring function. A keyring that didn't answer (`?` on the Err)
         // is never taken for "no key yet".
-        if let Some(s) = keyring(&app, kind, Secret::Get).await.ok()? {
+        if let Some(s) = keyring(&app, kind, Secret::GetKey).await.ok()? {
             return <[u8; 32]>::try_from(&s[..]).ok();
         }
         let mut k = [0u8; 32];
         rand::thread_rng().fill_bytes(&mut k);
         keyring(&app, kind, Secret::PutNew { label: "DocCtrl data key".to_string(), value: k.to_vec() }).await.ok()?;
         // Only used once it's safely in the keyring.
-        let back = keyring(&app, kind, Secret::Get).await.ok()??;
+        let back = keyring(&app, kind, Secret::GetKey).await.ok()??;
         (<[u8; 32]>::try_from(&back[..]).ok()? == k).then_some(k)
     };
     // On a thread and runtime of its own (callable from anywhere); a keyring that never answers,

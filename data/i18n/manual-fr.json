@@ -322,5 +322,6 @@
  "What you saved before can't be opened right now. Nothing was deleted. Close the app and open it again.": "Ce que vous aviez enregistré ne peut pas être ouvert pour l'instant. Rien n'a été supprimé. Fermez l'appli et rouvrez-la.",
  "They're encrypted, and this phone's keyring doesn't answer. They come back as soon as it does. Nothing was deleted.": "Ils sont chiffrés, et le trousseau de ce téléphone ne répond pas. Ils reviennent dès qu'il répond. Rien n'a été supprimé.",
  "Your recent documents can't be shown": "Vos documents récents ne peuvent pas être affichés",
- "A fingerprint was added or removed. Unlock with your PIN, then turn fingerprint unlock on again.": "Une empreinte a été ajoutée ou supprimée. Déverrouillez avec votre code PIN, puis réactivez le déverrouillage par empreinte."
+ "A fingerprint was added or removed. Unlock with your PIN, then turn fingerprint unlock on again.": "Une empreinte a été ajoutée ou supprimée. Déverrouillez avec votre code PIN, puis réactivez le déverrouillage par empreinte.",
+"It isn't clear whether the new PIN was saved. Enter it again. Until that works, either PIN may open the app.": "Il n’est pas certain que le nouveau code PIN soit enregistré. Saisissez-le à nouveau. En attendant, l’un ou l’autre code peut ouvrir l’app."
 }

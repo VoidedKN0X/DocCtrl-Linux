@@ -93,7 +93,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     foot.append(&wide_button("docctrl-heart-symbolic", t("Support DocCtrl"), true, move || open_uri(w.widget(), SPONSOR_URL)));
     let badges = gtk::Label::builder().label(t("Google-free · Telemetry-free · arm64").to_uppercase()).justify(gtk::Justification::Center).wrap(true).css_classes(["footer-badges"]).build();
     foot.append(&badges);
-    foot.append(&gtk::Label::builder().label(f("DocCtrl {version} · VKNXWorks", &[("version", &env!("CARGO_PKG_VERSION"))])).css_classes(["mono", "dim-label"]).build());
+    foot.append(&gtk::Label::builder().label(f("DocCtrl {version} · VKNXWorks", &[("version", &env!("CARGO_PKG_VERSION"))])).wrap(true).justify(gtk::Justification::Center).css_classes(["mono", "dim-label"]).build());
     col.append(&foot);
 
     // A close button and a mono PROFILE label in the middle, like every Ctrl app's profile page.

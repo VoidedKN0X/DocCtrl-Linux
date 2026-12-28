@@ -10,11 +10,14 @@ pub fn kind(k: &str) -> String {
     if crate::test_mode() { format!("{k}-test") } else { k.to_string() }
 }
 
+/// How long a call to the keyring may take.
+pub const WAIT: std::time::Duration = std::time::Duration::from_secs(15);
+
 /// The keyring item [k] of this app, through the series' one keyring function. A keyring service
 /// that never answers (or waits on a prompt nobody sees) must not hang the app: 15 seconds, then
 /// without it (None).
 async fn keyring(k: &str, what: Secret) -> Option<Option<Vec<u8>>> {
-    tokio::time::timeout(std::time::Duration::from_secs(15), super::guard::keyring(crate::app_id(), &kind(k), what)).await.ok()?.ok()
+    tokio::time::timeout(WAIT, super::guard::keyring(crate::app_id(), &kind(k), what)).await.ok()?.ok()
 }
 
 /// The secret of item [k]; None when there is none or the keyring can't be reached.

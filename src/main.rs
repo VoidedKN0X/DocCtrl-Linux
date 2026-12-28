@@ -103,6 +103,9 @@ const HELP: &str = "Usage: docctrl [FILE...] [--library] [--page N]
 ";
 
 fn main() -> glib::ExitCode {
+    // The main thread owns the main context from here on: a thread that is ready before run() starts would take it otherwise, and the app wouldn't open.
+    let context = gtk::glib::MainContext::default();
+    let _main = context.acquire();
     // First, while there is only this one thread: no network from here on.
     sandbox::enter();
     data::guard::harden_process();
