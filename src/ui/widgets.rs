@@ -261,6 +261,7 @@ pub fn message_view(icon_name: &str, title: &str, body: Option<&str>, action: Op
     }
     if let Some((l, on)) = action {
         let btn = gtk::Button::builder().label(l).css_classes(["pill", "suggested-action"]).halign(gtk::Align::Center).build();
+        crate::ui::fit::button(&btn);
         btn.connect_clicked(move |_| on());
         b.append(&btn);
     }

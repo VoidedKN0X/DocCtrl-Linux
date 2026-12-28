@@ -294,7 +294,9 @@ pub struct Reader {
     inhibit: Cell<u32>,
     colours_key: RefCell<String>,
     /// Where a link jump came from (for "Back").
-    back_to: Cell<Option<(usize, f64)>>,
+    back_to: Cell<Option<(usize, f64, f64)>>,
+    /// The message that offers "Back".
+    jumped: RefCell<Option<adw::Toast>>,
     actions: gio::SimpleActionGroup,
     menu_button: gtk::MenuButton,
     thumb_listener: Cell<u64>,
@@ -413,6 +415,7 @@ impl Reader {
             inhibit: Cell::new(0),
             colours_key: RefCell::new(colours_key),
             back_to: Cell::new(None),
+            jumped: RefCell::new(None),
             actions: gio::SimpleActionGroup::new(),
             menu_button: gtk::MenuButton::builder().icon_name("view-more-symbolic").css_classes(["square-button"]).tooltip_text(t("More")).valign(gtk::Align::Center).build(),
             thumb_listener: Cell::new(0),
@@ -494,6 +497,10 @@ impl Reader {
                 if let Some(me) = weak.upgrade() {
                     me.save_state();
                     me.keep_awake(false);
+                    // "Back" belongs to this page.
+                    if let Some(said) = me.jumped.take() {
+                        said.dismiss();
+                    }
                     if me.presenting.get() {
                         me.present(false);
                     }
@@ -782,8 +789,12 @@ impl Reader {
             }
         })));
         let weak = Rc::downgrade(self);
-        cb.drag_end.replace(Some(Rc::new(move || {
+        cb.drag_end.replace(Some(Rc::new(move |click| {
             if let Some(me) = weak.upgrade() {
+                if click && me.sel.borrow().as_ref().is_some_and(|s| s.anchor == s.focus) {
+                    // Only a click on text, not a selection of one letter: the tap that follows opens a link or a field.
+                    me.sel.replace(None);
+                }
                 me.update_selection_marks();
             }
         })));
@@ -977,24 +988,24 @@ impl Reader {
 
     /// A jump inside the document, with "Back" to where you were.
     fn jump(self: &Rc<Self>, page: usize, top: Option<f64>, left: Option<f64>) {
-        let from = self.view.position();
+        let from = self.view.spot();
         self.view.go_to(page, top, left);
-        self.back_to.set(Some(from));
-        let toast = adw::Toast::builder().title(f("Went to page {page}", &[("page", &self.page_label(page))])).button_label(t("Back")).timeout(5).build();
+        self.back_to.set(from);
         let weak = Rc::downgrade(self);
-        toast.connect_button_clicked(move |_| {
+        let said = self.win.toast_action(&f("Went to page {page}", &[("page", &self.page_label(page))]), t("Back"), move || {
             if let Some(me) = weak.upgrade() {
                 me.jump_back();
             }
         });
-        if let Some(o) = self.win.widget().content().and_downcast::<adw::ToastOverlay>() {
-            o.add_toast(toast);
+        // Only the last jump can be undone: its message doesn't wait behind the one before.
+        if let Some(old) = self.jumped.replace(Some(said)) {
+            old.dismiss();
         }
     }
 
     fn jump_back(&self) {
-        if let Some((p, y)) = self.back_to.take() {
-            self.view.go_to(p, Some(y), None);
+        if let Some(spot) = self.back_to.take() {
+            self.view.go_to_spot(spot);
         }
     }
 
@@ -1017,7 +1028,10 @@ impl Reader {
                     if let Some(tx) = info.text(p).await {
                         if let Some(me) = weak.upgrade() {
                             me.texts.borrow_mut().insert(p, Rc::new(tx));
-                            me.select_at(x, y, word);
+                            // (The mouse button may be up again.)
+                            if word || me.view.selecting() {
+                                me.select_at(x, y, word);
+                            }
                         }
                     }
                 });

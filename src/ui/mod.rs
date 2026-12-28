@@ -26,6 +26,7 @@ pub mod render;
 pub mod settings;
 #[cfg(feature = "testhooks")]
 pub mod soak;
+pub mod toast_button;
 pub mod util;
 pub mod widgets;
 pub mod window;

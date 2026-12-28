@@ -43,9 +43,13 @@ pub fn tab_title(title: &str, buttons: &[gtk::Widget]) -> gtk::Box {
     b.set_margin_bottom(12);
     let l = gtk::Label::builder().label(title).xalign(0.0).hexpand(true).css_classes(["tab-title"]).build();
     b.append(&l);
+    let mut beside = 40;
     for w in buttons {
         b.append(w);
+        beside += 8 + w.measure(gtk::Orientation::Horizontal, -1).0;
     }
+    // (One long word at large text: "Bibliothèque" beside two buttons.)
+    crate::ui::fit::number(&l, beside);
     b
 }
 
@@ -101,6 +105,8 @@ fn floating_bar(stack: &adw::ViewStack, tabs: &[(&'static str, &'static str, &'s
 
 pub fn page(win: &Window) -> adw::NavigationPage {
     let stack = adw::ViewStack::new();
+    // (Only the page that shows counts for the width.)
+    stack.set_hhomogeneous(false);
     let tabs = [("recent", t("Recent"), "document-open-recent-symbolic"), ("library", t("Library"), "folder-documents-symbolic")];
     let mut headers = vec![];
     for (name, title, icon_name) in tabs {

@@ -128,7 +128,8 @@ pub struct Callbacks {
     /// A drag starting at a point (mouse: [true]): true to take it (selecting text).
     pub drag_begin: Cb<dyn Fn(f64, f64, bool) -> bool>,
     pub drag_update: Cb<dyn Fn(f64, f64)>,
-    pub drag_end: Cb<dyn Fn()>,
+    /// The end of it (true: it was only a click).
+    pub drag_end: Cb<dyn Fn(bool)>,
     pub zoomed: Cb<dyn Fn()>,
 }
 
@@ -148,6 +149,9 @@ mod imp {
         pub tap_timer: RefCell<Option<glib::SourceId>>,
         pub selecting: Cell<bool>,
         pub drag_start: Cell<(f64, f64)>,
+        /// Where the last press was, and whether it selected text: then its release is no tap.
+        pub press: Cell<(f64, f64)>,
+        pub held: Cell<bool>,
     }
 
     #[glib::object_subclass]
@@ -624,6 +628,24 @@ impl DocView {
         }
     }
 
+    /// Exactly what is at the top left now (page, turned points; also outside the page), for [go_to_spot].
+    pub fn spot(&self) -> Option<(usize, f64, f64)> {
+        self.to_doc(0.0, 0.0)
+    }
+
+    pub fn go_to_spot(&self, (page, rx, ry): (usize, f64, f64)) {
+        if self.state().vw < 2.0 || page >= self.pages() {
+            self.go_to(page, None, None);
+            return;
+        }
+        if self.state().single && self.state().current != page {
+            self.st().current = page;
+            self.relayout();
+        }
+        self.place(page, rx, ry, 0.0, 0.0);
+        self.notify_page();
+    }
+
     pub fn next_page(&self) {
         let p = self.current_page();
         if p + 1 < self.pages() {
@@ -711,6 +733,11 @@ impl DocView {
     pub fn set_colours(&self, c: Colours) {
         self.st().colours = c;
         self.queue_draw();
+    }
+
+    /// A finger or the mouse is selecting text now.
+    pub fn selecting(&self) -> bool {
+        self.imp().selecting.get()
     }
 
     pub fn set_marks(&self, f: impl FnOnce(&mut Marks)) {
@@ -1092,6 +1119,8 @@ impl DocView {
             click.connect_pressed(move |g, n, x, y| {
                 let Some(me) = weak.upgrade() else { return };
                 me.grab_focus();
+                me.imp().press.set((x, y));
+                me.imp().held.set(false);
                 if n == 2 && g.current_button() <= 1 {
                     if let Some(id) = me.imp().tap_timer.take() {
                         id.remove();
@@ -1103,6 +1132,11 @@ impl DocView {
             click.connect_released(move |g, n, x, y| {
                 let Some(me) = weak.upgrade() else { return };
                 if n != 1 || g.current_button() > 1 {
+                    return;
+                }
+                // (The mouse button let go after text was selected: that isn't a tap, which would take the selection away.)
+                let (px, py) = me.imp().press.get();
+                if me.imp().held.get() || (x - px).hypot(y - py) > 8.0 {
                     return;
                 }
                 let w2 = me.downgrade();
@@ -1134,6 +1168,7 @@ impl DocView {
                 if f.is_some_and(|f| f(x, y)) {
                     g.set_state(gtk::EventSequenceState::Claimed);
                     me.imp().selecting.set(true);
+                    me.imp().held.set(true);
                     crate::app::haptic(crate::haptic::FIRM);
                 }
             });
@@ -1162,12 +1197,12 @@ impl DocView {
                 }
             });
             let weak = self.downgrade();
-            drag.connect_drag_end(move |_, _, _| {
+            drag.connect_drag_end(move |_, dx, dy| {
                 let Some(me) = weak.upgrade() else { return };
                 if me.imp().selecting.replace(false) {
                     let f = me.imp().cb.drag_end.borrow().clone();
                     if let Some(f) = f {
-                        f();
+                        f(!me.imp().held.get() && dx.hypot(dy) <= 8.0);
                     }
                 }
             });

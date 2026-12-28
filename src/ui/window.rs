@@ -104,6 +104,15 @@ impl Window {
         self.lift_toasts();
         self.0.toasts.add_toast(toast);
     }
+    /// A message with a button. The caller dismisses it when it no longer counts.
+    pub fn toast_action(&self, text: &str, button: &str, on: impl Fn() + 'static) -> adw::Toast {
+        let toast = adw::Toast::new("");
+        toast.set_timeout(5);
+        crate::ui::toast_button::set(&toast, text, button, on);
+        self.lift_toasts();
+        self.0.toasts.add_toast(toast.clone());
+        toast
+    }
     pub fn set_select_tab(&self, f: Rc<dyn Fn(&str)>) {
         self.0.select_tab.replace(Some(f));
     }
