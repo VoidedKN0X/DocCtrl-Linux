@@ -4,6 +4,10 @@ What changed in each release of DocCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.DocCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.16 (2026-12-28)
+
+**Fixed: "Went to page …" with the button "Back" shows again after you follow a link in a document or tap a line in its contents.** It had been gone since 1.0.12. "Back" returns to exactly the place you came from, also when zoomed in. After two jumps in a row you see the message of the last one, and it goes away when you leave the document. With large text its button is whole, under the text. With a mouse, a click on a link in a document opens it and text you select stays selected; both didn't work before. At twice the text size the empty Recent page is no longer wider than the screen. Tried on a PC with the phone's system and on a Fairphone 6, with made-up documents; not with a real finger.
+
 ## v1.0.15 (2026-12-27)
 
 Leaving Settings while DocCtrl asked for your finger could still turn fingerprint unlock on. The question now ends when you leave the page. (Seen on a Fairphone 6 with a stand-in fingerprint reader; not tried with a real finger.)
