@@ -4,6 +4,10 @@ What changed in each release of DocCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.DocCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.17 (2026-12-28)
+
+**Fixed: your app lock's PIN is only changed when the new one was really saved.** The app lock's PIN is kept more carefully: when the phone's storage is full or its keyring doesn't take a new PIN, DocCtrl says so and your old PIN keeps working, and your PIN and your list of documents stay when the phone's keyring service, gnome-keyring, is replaced by its successor oo7. A rare case in which the app wouldn't have opened is gone; it was found in another Ctrl app and never seen in DocCtrl. With large text the profile page is no longer wider than the screen. Tested on a PC with the phone's system, with made-up documents: a full storage, the change of keyring service, "Forgot PIN?" and 100 starts in a row. On a Fairphone 6: the update from 1.0.16 with a PIN, and documents open as before. Not tried: a real finger, and turning the phone itself.
+
 ## v1.0.16 (2026-12-28)
 
 **Fixed: "Went to page …" with the button "Back" shows again after you follow a link in a document or tap a line in its contents.** It had been gone since 1.0.12. "Back" returns to exactly the place you came from, also when zoomed in. After two jumps in a row you see the message of the last one, and it goes away when you leave the document. With large text its button is whole, under the text. With a mouse, a click on a link in a document opens it and text you select stays selected; both didn't work before. At twice the text size the empty Recent page is no longer wider than the screen. Tried on a PC with the phone's system and on a Fairphone 6, with made-up documents; not with a real finger.
