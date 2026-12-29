@@ -96,6 +96,14 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.20" date="2026-12-29">
+      <description>
+        <p>"Forgot PIN?" on the lock screen asks for your phone's password before the app forgets your recent documents, bookmarks and reading places. A wrong password, or closing the question, deletes nothing.</p>
+        <p>With a keyboard, Esc closes a document right after it was opened, and Enter on the PIN page always gives the PIN.</p>
+        <p>With large text, page titles and headings go over two lines instead of being cut off, and the profile page fits the screen in German.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/DocCtrl-Linux/releases/tag/v1.0.20</url>
+    </release>
     <release version="1.0.19" date="2026-12-29">
       <description>
         <p>With "Page by page" on, a swipe to the right now goes to the previous page; before, it left the document. From the left edge you still go back to the list. "Document properties" and "Book details" also scroll when you start on one of their texts, and the symbol on the profile page keeps its size with the phone on its side. Tested with a real touch on a PC with the phone's system, with a PDF, a comic and an e-book; on a Fairphone 6 both sheets, the library and the update from 1.0.18 with PIN unlock and a restart were checked, with a mouse pointer instead of a finger.</p>

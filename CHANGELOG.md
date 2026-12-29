@@ -4,6 +4,16 @@ What changed in each release of DocCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.DocCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.20 (2026-12-29)
+
+"Forgot PIN?" on the lock screen asks for your phone's password before the app forgets your recent documents, bookmarks and reading places. A wrong password, or closing the question, deletes nothing.
+
+**Fixed:** with a keyboard, Esc closes a document right after it was opened, and Enter on the PIN page always gives the PIN.
+
+**Fixed:** with large text, page titles and headings go over two lines instead of being cut off, and the profile page fits the screen in German.
+
+Checked on a PC with the phone's system: "Forgot PIN?" with a wrong and a closed question, with a fingerprint during the question, and with two taps at once (nothing was deleted each time), and confirmed (the recent documents and their pictures were gone, the documents themselves were not touched). 200 starts one after another, half of them with the app lock on. On a Fairphone 6: updated over 1.0.19 with an app PIN, and "Forgot PIN?" refused and confirmed with a stand-in for the phone's question. Not tried: the phone's own password question with a real password, and a real finger on the screen.
+
 ## v1.0.19 (2026-12-29)
 
 With "Page by page" on, a swipe to the right now goes to the previous page; before, it left the document. From the left edge you still go back to the list. "Document properties" and "Book details" also scroll when you start on one of their texts, and the symbol on the profile page keeps its size with the phone on its side. Tested with a real touch on a PC with the phone's system, with a PDF, a comic and an e-book; on a Fairphone 6 both sheets, the library and the update from 1.0.18 with PIN unlock and a restart were checked, with a mouse pointer instead of a finger.
