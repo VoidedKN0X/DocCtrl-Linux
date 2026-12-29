@@ -26,14 +26,23 @@ pub fn sheet(win: &Window, title: Option<&str>) -> (adw::Dialog, gtk::ListBox) {
     d.present(Some(win.widget()));
     let l2 = list.clone();
     glib::idle_add_local_once(move || fit(&l2));
+    // (Again when the phone is turned: the height it had upright is more than there is on its side.)
+    let l2 = list.downgrade();
+    crate::ui::fit::when_sized(&sc, move |_, _| {
+        if let Some(l) = l2.upgrade() {
+            fit(&l);
+        }
+    });
     (d, list)
 }
 
-/// Makes a sheet as tall as its rows (up to a limit), after rows were added.
+/// Makes a sheet as tall as its rows (up to a limit, and no taller than the window has room for), after rows were added.
 pub fn fit(list: &gtk::ListBox) {
     let (_, nat, _, _) = list.measure(gtk::Orientation::Vertical, 456);
     if let Some(sc) = list.ancestor(gtk::ScrolledWindow::static_type()).and_downcast::<gtk::ScrolledWindow>() {
-        sc.set_min_content_height((nat + 16).min(560));
+        let room = sc.root().map_or(0, |r| r.height());
+        let most = if room > 0 { (room - 160).clamp(0, 560) } else { 560 };
+        sc.set_min_content_height((nat + 16).min(most));
     }
 }
 
