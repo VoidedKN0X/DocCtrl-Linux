@@ -4,6 +4,10 @@ What changed in each release of DocCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.DocCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.19 (2026-12-29)
+
+With "Page by page" on, a swipe to the right now goes to the previous page; before, it left the document. From the left edge you still go back to the list. "Document properties" and "Book details" also scroll when you start on one of their texts, and the symbol on the profile page keeps its size with the phone on its side. Tested with a real touch on a PC with the phone's system, with a PDF, a comic and an e-book; on a Fairphone 6 both sheets, the library and the update from 1.0.18 with PIN unlock and a restart were checked, with a mouse pointer instead of a finger.
+
 ## v1.0.18 (2026-12-29)
 
 **Fixed: with the phone on its side, what you type stays in sight above the keyboard.** The library's search, the fields of a PDF form and the question for a document's password move into view when the keyboard leaves little room, and the PIN page can be scrolled there. The menu of a document is no taller than the screen when you turn the phone. Tested on a PC with the phone's system, with made-up documents: every page upright and on its side, also in large text, finding words in a PDF and in an e-book, and 100 starts in a row. On a Fairphone 6: the update from 1.0.17 with a PIN, lock and unlock, documents open as before, and the main pages in large text. Not tried: a real finger, and turning the phone itself.
