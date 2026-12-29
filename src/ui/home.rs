@@ -107,6 +107,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     let stack = adw::ViewStack::new();
     // (Only the page that shows counts for the width.)
     stack.set_hhomogeneous(false);
+    stack.set_vhomogeneous(false);
     let tabs = [("recent", t("Recent"), "document-open-recent-symbolic"), ("library", t("Library"), "folder-documents-symbolic")];
     let mut headers = vec![];
     for (name, title, icon_name) in tabs {
@@ -129,6 +130,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     bar_blur.set_halign(gtk::Align::Center);
     bar_blur.set_valign(gtk::Align::End);
     overlay.add_overlay(&bar_blur);
+    crate::ui::room::bar(win.widget(), &bar_blur);
     // Nothing is focused when a tab opens, so no text field opens the keyboard by itself.
     {
         let unfocus = |st: &adw::ViewStack| {
