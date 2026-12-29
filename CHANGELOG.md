@@ -4,6 +4,10 @@ What changed in each release of DocCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.DocCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.18 (2026-12-29)
+
+**Fixed: with the phone on its side, what you type stays in sight above the keyboard.** The library's search, the fields of a PDF form and the question for a document's password move into view when the keyboard leaves little room, and the PIN page can be scrolled there. The menu of a document is no taller than the screen when you turn the phone. Tested on a PC with the phone's system, with made-up documents: every page upright and on its side, also in large text, finding words in a PDF and in an e-book, and 100 starts in a row. On a Fairphone 6: the update from 1.0.17 with a PIN, lock and unlock, documents open as before, and the main pages in large text. Not tried: a real finger, and turning the phone itself.
+
 ## v1.0.17 (2026-12-28)
 
 **Fixed: your app lock's PIN is only changed when the new one was really saved.** The app lock's PIN is kept more carefully: when the phone's storage is full or its keyring doesn't take a new PIN, DocCtrl says so and your old PIN keeps working, and your PIN and your list of documents stay when the phone's keyring service, gnome-keyring, is replaced by its successor oo7. A rare case in which the app wouldn't have opened is gone; it was found in another Ctrl app and never seen in DocCtrl. With large text the profile page is no longer wider than the screen. Tested on a PC with the phone's system, with made-up documents: a full storage, the change of keyring service, "Forgot PIN?" and 100 starts in a row. On a Fairphone 6: the update from 1.0.16 with a PIN, and documents open as before. Not tried: a real finger, and turning the phone itself.
