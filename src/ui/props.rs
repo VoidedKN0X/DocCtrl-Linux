@@ -35,7 +35,7 @@ pub fn open(r: &Rc<Reader>) {
         if value.is_empty() {
             return;
         }
-        let row = adw::ActionRow::builder().title(gtk::glib::markup_escape_text(title)).subtitle(gtk::glib::markup_escape_text(value)).subtitle_selectable(true).build();
+        let row = adw::ActionRow::builder().title(gtk::glib::markup_escape_text(title)).subtitle(gtk::glib::markup_escape_text(value)).subtitle_selectable(true).activatable(false).build();
         row.add_css_class("property");
         row.set_subtitle_lines(0);
         list.append(&row);
@@ -66,7 +66,7 @@ pub fn open(r: &Rc<Reader>) {
             if value.is_empty() {
                 return;
             }
-            let row = adw::ActionRow::builder().title(gtk::glib::markup_escape_text(title)).subtitle(gtk::glib::markup_escape_text(value)).subtitle_selectable(true).build();
+            let row = adw::ActionRow::builder().title(gtk::glib::markup_escape_text(title)).subtitle(gtk::glib::markup_escape_text(value)).subtitle_selectable(true).activatable(false).build();
             row.set_subtitle_lines(0);
             list2.append(&row);
         };

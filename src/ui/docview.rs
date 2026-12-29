@@ -1214,6 +1214,21 @@ impl DocView {
         // Swipe sideways for the next page, one page at a time.
         let swipe = gtk::GestureSwipe::new();
         {
+            // To the right the page around this would take the finger and go back to the list. From the left edge it still does.
+            let from = std::rc::Rc::new(std::cell::Cell::new((0.0, 0.0)));
+            let start = from.clone();
+            swipe.connect_begin(move |g, q| start.set(g.point(q).unwrap_or_default()));
+            let weak = self.downgrade();
+            swipe.connect_update(move |g, q| {
+                let (Some(me), Some((x, y)), (x0, y0)) = (weak.upgrade(), g.point(q), from.get()) else { return };
+                let turns = {
+                    let st = me.state();
+                    st.single && !st.zooming && st.content_w <= st.vw + 1.0
+                };
+                if turns && !me.imp().selecting.get() && x0 >= 24.0 && x - x0 > 8.0 && x - x0 > 2.0 * (y - y0).abs() {
+                    g.set_state(gtk::EventSequenceState::Claimed);
+                }
+            });
             let weak = self.downgrade();
             swipe.connect_swipe(move |_, vx, vy| {
                 let Some(me) = weak.upgrade() else { return };

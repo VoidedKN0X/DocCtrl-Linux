@@ -30,6 +30,7 @@ pub mod settings;
 #[cfg(feature = "testhooks")]
 pub mod soak;
 pub mod toast_button;
+pub mod touchtext;
 pub mod util;
 pub mod widgets;
 pub mod window;

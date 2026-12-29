@@ -885,7 +885,7 @@ impl EpubView {
             if value.trim().is_empty() {
                 return;
             }
-            let row = adw::ActionRow::builder().title(glib::markup_escape_text(title)).subtitle(glib::markup_escape_text(value.trim())).subtitle_selectable(true).build();
+            let row = adw::ActionRow::builder().title(glib::markup_escape_text(title)).subtitle(glib::markup_escape_text(value.trim())).subtitle_selectable(true).activatable(false).build();
             row.set_subtitle_lines(0);
             list.append(&row);
         };

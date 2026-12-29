@@ -62,6 +62,7 @@ impl Window {
         });
         // Closed screens are freed (release.rs).
         crate::ui::release::watch(&win, &nav);
+        crate::ui::touchtext::install(&win);
         let this = Self(Rc::new(Inner { win, nav, toasts, pending: RefCell::new(vec![]), select_tab: RefCell::new(None) }));
         CURRENT.with(|c| c.replace(Some(this.clone())));
         this
