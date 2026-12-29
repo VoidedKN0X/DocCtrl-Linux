@@ -48,6 +48,16 @@ impl Window {
             CURRENT.with(|c| c.replace(None));
             glib::Propagation::Proceed
         });
+        // Esc goes back too while nothing on the page has the focus yet (a document just opened): it gets no keys then.
+        let keys = gtk::EventControllerKey::new();
+        keys.connect_key_pressed(|_, key, _, _| {
+            let Some(me) = Window::current() else { return glib::Propagation::Proceed };
+            if key == gtk::gdk::Key::Escape && gtk::prelude::GtkWindowExt::focus(&me.0.win).is_none() && !crate::ui::cover::shown(me.widget()) && me.0.nav.pop() {
+                return glib::Propagation::Stop;
+            }
+            glib::Propagation::Proceed
+        });
+        win.add_controller(keys);
         win.connect_is_active_notify(|w| {
             let Some(me) = Window::current() else { return };
             if !w.is_active() {

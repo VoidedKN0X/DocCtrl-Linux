@@ -103,7 +103,7 @@ fn build(win: &Window, col: &gtk::Box) {
     g.add(&choice(win, t("Scrolling"), "view-continuous-symbolic", vec![("continuous".to_string(), t("Continuous, page after page").to_string()), ("single".to_string(), t("Page by page, swipe sideways").to_string())], s.scroll.clone(), |v| set(|s| s.scroll = v)));
     g.add(&switch_row(t("Keep the screen on"), Some(t("While a document is open")), Some("video-display-symbolic"), s.keep_screen_on, |on| set(|s| s.keep_screen_on = on)));
     g.add(&choice(win, t("E-book text size"), "format-text-bold-symbolic", TEXT_SIZES.iter().map(|n| (*n, format!("{n}%"))).collect(), s.text_size, |v| set(|s| s.text_size = v)));
-    g.add(&switch_row(t("Serif font for e-books"), Some(t("Like a printed book; off for a plain sans-serif")), None, s.serif, |on| set(|s| s.serif = on)));
+    g.add(&switch_row(t("Serif font for e-books"), Some(t("Like a printed book; off for a plain sans-serif")), Some("font-x-generic-symbolic"), s.serif, |on| set(|s| s.serif = on)));
     col.append(&g);
 
     let g = group(Some(t("Library")), None);

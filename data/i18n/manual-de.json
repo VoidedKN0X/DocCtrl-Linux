@@ -245,7 +245,7 @@
  "Support DocCtrl": "DocCtrl unterstützen",
  "Text box": "Textfeld",
  "That password isn't right. Try again.": "Das Passwort stimmt nicht. Versuch es noch einmal.",
- "The PIN can't be recovered. DocCtrl will forget your recent documents, bookmarks and reading places (that's what the lock protects), reset its settings and turn the app lock off. Your documents themselves aren't touched.": "Die PIN lässt sich nicht wiederherstellen. DocCtrl vergisst deine zuletzt geöffneten Dokumente, Lesezeichen und Lesestellen (das schützt die Sperre), setzt seine Einstellungen zurück und schaltet die App-Sperre aus. Deine Dokumente selbst bleiben unberührt.",
+ "The PIN can't be recovered. DocCtrl will forget your recent documents, bookmarks and reading places (that's what the lock protects), reset its settings and turn the app lock off. Your documents themselves aren't touched. You'll confirm with your phone's password first.": "Die PIN lässt sich nicht wiederherstellen. DocCtrl vergisst deine zuletzt geöffneten Dokumente, Lesezeichen und Lesestellen (das schützt die Sperre), setzt seine Einstellungen zurück und schaltet die App-Sperre aus. Deine Dokumente selbst bleiben unberührt. Du bestätigst zuerst mit dem Passwort deines Smartphones.",
  "The PINs didn't match. Start again.": "Die PINs stimmten nicht überein. Fang noch einmal an.",
  "The book links to:\n{uri}\n\nIt opens in your browser, outside DocCtrl.": "Das Buch verlinkt auf:\n{uri}\n\nDer Link öffnet sich in deinem Browser, außerhalb von DocCtrl.",
  "The document allows": "Das Dokument erlaubt",
@@ -323,5 +323,7 @@
  "They're encrypted, and this phone's keyring doesn't answer. They come back as soon as it does. Nothing was deleted.": "Sie sind verschlüsselt, und der Schlüsselbund dieses Telefons antwortet nicht. Sie kommen zurück, sobald er antwortet. Es wurde nichts gelöscht.",
  "Your recent documents can't be shown": "Deine letzten Dokumente können nicht angezeigt werden",
  "A fingerprint was added or removed. Unlock with your PIN, then turn fingerprint unlock on again.": "Ein Fingerabdruck wurde hinzugefügt oder entfernt. Entsperre mit deiner PIN und aktiviere das Entsperren per Fingerabdruck dann erneut.",
-"It isn't clear whether the new PIN was saved. Enter it again. Until that works, either PIN may open the app.": "Es ist nicht klar, ob die neue PIN gespeichert wurde. Gib sie noch einmal ein. Bis das klappt, kann jede der beiden PINs die App öffnen."
+"It isn't clear whether the new PIN was saved. Enter it again. Until that works, either PIN may open the app.": "Es ist nicht klar, ob die neue PIN gespeichert wurde. Gib sie noch einmal ein. Bis das klappt, kann jede der beiden PINs die App öffnen.",
+ "Confirm with your phone's password": "Bestätige mit dem Passwort deines Smartphones",
+ "Couldn't confirm it's you. Nothing was deleted.": "Konnte nicht bestätigen, dass du es bist. Es wurde nichts gelöscht."
 }

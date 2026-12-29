@@ -70,8 +70,8 @@ Part of the Ctrl series by VKNXWorks, in the Ctrl Tonal look with a slate accent
 - **Default app:** Settings > Default app makes DocCtrl the viewer for PDFs, or for e-books and comics,
   the same way GNOME Settings does (your mimeapps.list); the desktop entry lists every type it opens
 - **App lock:** a PIN of its own (600,000 rounds of PBKDF2, the key in the keyring) with optional
-  fingerprint unlock (fprintd), "Lock again" after a time away, and a reset that forgets what the lock
-  protects (recents, places, bookmarks)
+  fingerprint unlock (fprintd), "Lock again" after a time away, and "Forgot PIN?", which asks for your phone's
+  password and then forgets what the lock protects (recents, places, bookmarks)
 - **Settings backup:** save and restore DocCtrl's settings as a JSON file (never the PIN, keys,
   recents or bookmarks; privacy settings only get stricter)
 - **Look:** theme System / Light / Dark / Black, colour from the wallpaper (the phone's accent) on by

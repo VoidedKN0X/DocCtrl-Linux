@@ -246,7 +246,7 @@
 "Support DocCtrl": "Soutenir DocCtrl",
 "Text box": "Zone de texte",
 "That password isn't right. Try again.": "Ce mot de passe n'est pas le bon. Réessayez.",
-"The PIN can't be recovered. DocCtrl will forget your recent documents, bookmarks and reading places (that's what the lock protects), reset its settings and turn the app lock off. Your documents themselves aren't touched.": "Le code PIN ne peut pas être récupéré. DocCtrl oubliera vos documents récents, signets et positions de lecture (c'est ce que protège le verrouillage), réinitialisera ses réglages et désactivera le verrouillage. Vos documents eux-mêmes ne sont pas touchés.",
+"The PIN can't be recovered. DocCtrl will forget your recent documents, bookmarks and reading places (that's what the lock protects), reset its settings and turn the app lock off. Your documents themselves aren't touched. You'll confirm with your phone's password first.": "Le code PIN ne peut pas être récupéré. DocCtrl oubliera vos documents récents, signets et positions de lecture (c'est ce que protège le verrouillage), réinitialisera ses réglages et désactivera le verrouillage. Vos documents eux-mêmes ne sont pas touchés. Vous confirmerez d'abord avec le mot de passe de votre téléphone.",
 "The PINs didn't match. Start again.": "Les codes PIN ne correspondent pas. Recommencez.",
 "The book links to:\n{uri}\n\nIt opens in your browser, outside DocCtrl.": "Le livre renvoie vers :\n{uri}\n\nIl s'ouvrira dans votre navigateur, hors de DocCtrl.",
 "The document allows": "Le document autorise",
@@ -332,5 +332,7 @@
 "What you saved before can't be opened right now. Nothing was deleted. Close the app and open it again.": "Ce que vous aviez enregistré ne peut pas être ouvert pour l'instant. Rien n'a été supprimé. Fermez l'appli et rouvrez-la.",
 "They're encrypted, and this phone's keyring doesn't answer. They come back as soon as it does. Nothing was deleted.": "Ils sont chiffrés, et le trousseau de ce téléphone ne répond pas. Ils reviennent dès qu'il répond. Rien n'a été supprimé.",
 "Your recent documents can't be shown": "Vos documents récents ne peuvent pas être affichés",
-"A fingerprint was added or removed. Unlock with your PIN, then turn fingerprint unlock on again.": "Une empreinte a été ajoutée ou supprimée. Déverrouillez avec votre code PIN, puis réactivez le déverrouillage par empreinte."
+"A fingerprint was added or removed. Unlock with your PIN, then turn fingerprint unlock on again.": "Une empreinte a été ajoutée ou supprimée. Déverrouillez avec votre code PIN, puis réactivez le déverrouillage par empreinte.",
+"Confirm with your phone's password": "Confirmez avec le mot de passe de votre téléphone",
+"Couldn't confirm it's you. Nothing was deleted.": "Impossible de confirmer que c'est vous. Rien n'a été supprimé."
 }

@@ -893,7 +893,14 @@ impl EpubView {
         add(t("Author"), &self.book.author);
         add(t("Publisher"), &self.book.publisher);
         add(t("Language"), &self.book.language);
-        add(t("Description"), &self.book.description.chars().take(800).collect::<String>());
+        add(t("Description"), &{
+            let all = self.book.description.trim();
+            let mut d: String = all.chars().take(800).collect();
+            if d.len() < all.len() {
+                d.push('…');
+            }
+            d
+        });
         add(t("Chapters"), &self.book.chapters.len().to_string());
         add(t("File name"), &self.name);
         if let Ok(m) = std::fs::metadata(&self.path) {

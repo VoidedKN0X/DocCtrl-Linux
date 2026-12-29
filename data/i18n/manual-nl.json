@@ -245,7 +245,7 @@
  "Support DocCtrl": "DocCtrl steunen",
  "Text box": "Tekstvak",
  "That password isn't right. Try again.": "Dat wachtwoord klopt niet. Probeer het opnieuw.",
- "The PIN can't be recovered. DocCtrl will forget your recent documents, bookmarks and reading places (that's what the lock protects), reset its settings and turn the app lock off. Your documents themselves aren't touched.": "De pincode kan niet worden hersteld. DocCtrl vergeet je recente documenten, bladwijzers en leesplekken (dat is wat de vergrendeling beschermt), zet de instellingen terug en schakelt de app-vergrendeling uit. Je documenten zelf blijven onaangeroerd.",
+ "The PIN can't be recovered. DocCtrl will forget your recent documents, bookmarks and reading places (that's what the lock protects), reset its settings and turn the app lock off. Your documents themselves aren't touched. You'll confirm with your phone's password first.": "De pincode kan niet worden hersteld. DocCtrl vergeet je recente documenten, bladwijzers en leesplekken (dat is wat de vergrendeling beschermt), zet de instellingen terug en schakelt de app-vergrendeling uit. Je documenten zelf blijven onaangeroerd. Je bevestigt eerst met het wachtwoord van je telefoon.",
  "The PINs didn't match. Start again.": "De pincodes kwamen niet overeen. Begin opnieuw.",
  "The book links to:\n{uri}\n\nIt opens in your browser, outside DocCtrl.": "Het boek linkt naar:\n{uri}\n\nDie opent in je browser, buiten DocCtrl.",
  "The document allows": "Het document staat toe",
@@ -323,5 +323,7 @@
  "They're encrypted, and this phone's keyring doesn't answer. They come back as soon as it does. Nothing was deleted.": "Ze zijn versleuteld, en de sleutelbos van deze telefoon antwoordt niet. Ze komen terug zodra die antwoordt. Er is niets verwijderd.",
  "Your recent documents can't be shown": "Je recente documenten kunnen niet getoond worden",
  "A fingerprint was added or removed. Unlock with your PIN, then turn fingerprint unlock on again.": "Er is een vingerafdruk toegevoegd of verwijderd. Ontgrendel met je pincode en zet ontgrendelen met vingerafdruk daarna opnieuw aan.",
-"It isn't clear whether the new PIN was saved. Enter it again. Until that works, either PIN may open the app.": "Het is niet duidelijk of de nieuwe pincode bewaard is. Voer ze opnieuw in. Tot dat lukt, kan elk van beide pincodes de app openen."
+"It isn't clear whether the new PIN was saved. Enter it again. Until that works, either PIN may open the app.": "Het is niet duidelijk of de nieuwe pincode bewaard is. Voer ze opnieuw in. Tot dat lukt, kan elk van beide pincodes de app openen.",
+ "Confirm with your phone's password": "Bevestig met het wachtwoord van je telefoon",
+ "Couldn't confirm it's you. Nothing was deleted.": "Kon niet bevestigen dat jij het bent. Er is niets verwijderd."
 }
