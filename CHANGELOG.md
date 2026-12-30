@@ -16,7 +16,7 @@ Tested on a Fairphone 6: updating over 1.0.22 with an app PIN, a wrong and a rig
 
 ## v1.0.22 (2026-12-30)
 
-DocCtrl crashed every time you left "Present".
+**Fixed:** DocCtrl crashed every time you left "Present".
 
 **Fixed:** an e-book could jump back to its start when you opened it again. It happened when the top of the screen stood between two paragraphs.
 
@@ -30,7 +30,7 @@ Checked on a PC with the phone's system and made-up documents: a document and an
 
 ## v1.0.21 (2026-12-30)
 
-a damaged picture could leave DocCtrl on a spinner without end and keep the phone busy until the app was closed. The same could happen with a damaged picture inside a comic or a book.
+**Fixed:** a damaged picture could leave DocCtrl on a spinner without end and keep the phone busy until the app was closed. The same could happen with a damaged picture inside a comic or a book.
 
 **Changed:** JPEG XL pictures are no longer opened, because the system's reader for them can get stuck. DocCtrl says "JPEG XL pictures can't be shown", on the page itself in a comic or a book. All other pages open as before.
 
@@ -40,7 +40,7 @@ Checked on a PC with the phone's system: damaged pictures alone, in a comic and 
 
 ## v1.0.20 (2026-12-29)
 
-"Forgot PIN?" on the lock screen asks for your phone's password before the app forgets your recent documents, bookmarks and reading places. A wrong password, or closing the question, deletes nothing.
+**Changed:** "Forgot PIN?" on the lock screen asks for your phone's password before the app forgets your recent documents, bookmarks and reading places. A wrong password, or closing the question, deletes nothing.
 
 **Fixed:** with a keyboard, Esc closes a document right after it was opened, and Enter on the PIN page always gives the PIN.
 
@@ -85,15 +85,15 @@ Tried on a Fairphone 6 with made-up documents and a stand-in fingerprint reader:
 
 ## v1.0.13 (2026-12-26)
 
-When something can't be saved, for example because the phone's storage is full, DocCtrl says so. Saving settings to a file no longer cuts an older file short when the storage is full. Turning on "Unlock with fingerprint" asks for your PIN first. When you leave the PIN page in Settings while the PIN is being checked, nothing is turned on or off afterwards, and when DocCtrl locks while the lock is being turned off, it stays locked. Checked with made-up documents on a Fairphone 6 and on a PC with the phone's system (the full storage only on the PC). Not tried: a real finger.
+**Fixed:** When something can't be saved, for example because the phone's storage is full, DocCtrl says so. Saving settings to a file no longer cuts an older file short when the storage is full. Turning on "Unlock with fingerprint" asks for your PIN first. When you leave the PIN page in Settings while the PIN is being checked, nothing is turned on or off afterwards, and when DocCtrl locks while the lock is being turned off, it stays locked. Checked with made-up documents on a Fairphone 6 and on a PC with the phone's system (the full storage only on the PC). Not tried: a real finger.
 
 ## v1.0.12 (2026-12-25)
 
-the recent page says when your list can't be opened instead of 'Nothing read yet', and the list comes back by itself. A settings file is no longer saved without a word when something in it is missing. Damaged files are kept and mentioned, and the app lock stays on. **New:** short vibrations in the same places as on Android, following the phone's feedback setting. Seen on a phone with made-up documents: the update with a PIN, damaged files, a keyring that doesn't answer, saving and restoring settings, and 'Forgot PIN?'. The vibrations themselves were not felt by anyone yet.
+**Fixed:** the recent page says when your list can't be opened instead of 'Nothing read yet', and the list comes back by itself. A settings file is no longer saved without a word when something in it is missing. Damaged files are kept and mentioned, and the app lock stays on. **New:** short vibrations in the same places as on Android, following the phone's feedback setting. Seen on a phone with made-up documents: the update with a PIN, damaged files, a keyring that doesn't answer, saving and restoring settings, and 'Forgot PIN?'. The vibrations themselves were not felt by anyone yet.
 
 ## v1.0.11 (2026-12-24)
 
-If your phone's keyring doesn't answer, DocCtrl now says that your PIN couldn't be checked. Going by the code, it could be counted as a wrong PIN before. Turning off the app lock or "Forgot PIN?" then leaves the lock on, with your recent documents kept, until the keyring answers. After wrong PINs, a wait that is over no longer starts again when you open DocCtrl again.
+**Fixed:** If your phone's keyring doesn't answer, DocCtrl now says that your PIN couldn't be checked. Going by the code, it could be counted as a wrong PIN before. Turning off the app lock or "Forgot PIN?" then leaves the lock on, with your recent documents kept, until the keyring answers. After wrong PINs, a wait that is over no longer starts again when you open DocCtrl again.
 
 ## v1.0.10 (2026-12-23)
 
