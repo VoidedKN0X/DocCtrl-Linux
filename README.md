@@ -26,7 +26,7 @@ Part of the Ctrl series by VKNXWorks, in the Ctrl Tonal look with a slate accent
   or sans-serif font at 80 to 175 %, with the book's table of contents, links inside the book, search and
   text selection. Styles, scripts and anything online in a book are ignored
 - **Comic books** (CBZ, CBR, CB7, CBT, read with libarchive) and **pictures** (PNG, JPEG, GIF, WebP, BMP,
-  TIFF, AVIF, JPEG XL as far as the phone's image loaders go): every picture is a page, in natural name order
+  TIFF, AVIF as far as the phone's image loaders go; not JPEG XL): every picture is a page, in natural name order
 - **Smooth continuous scrolling**, or **page by page** with a sideways swipe. Pages are drawn on worker
   threads (each with its own copy of the document): first a small picture of each page in view, then
   sharp 512-pixel tiles of only the part you see, kept in a memory-limited cache. Documents with

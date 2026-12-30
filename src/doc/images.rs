@@ -16,10 +16,12 @@ use crate::i18n::t;
 use crate::picsize;
 
 const TOO_LARGE: &str = "This picture is too large to show here";
+const JPEG_XL: &str = "JPEG XL pictures can't be shown";
 
-/// Why a picture inside a book or a comic isn't decoded, if it isn't: too many pixels, or a kind whose size can't be read.
+/// Why a picture inside a book or a comic isn't decoded, if it isn't: JPEG XL, too many pixels, or a kind whose size can't be read.
 pub fn refused(b: &[u8]) -> Option<&'static str> {
-    (!picsize::opens(b, picsize::OWN)).then(|| if picsize::size(b).is_some() { TOO_LARGE } else { "Can't show this picture" })
+    let large = || picsize::size(b).is_some_and(|(w, h)| !picsize::fits(w, h, picsize::OWN));
+    (!picsize::opens(b, picsize::OWN)).then(|| if picsize::jpeg_xl(b) { JPEG_XL } else if large() { TOO_LARGE } else { "Can't show this picture" })
 }
 
 /// Pictures bigger than this aren't read (a broken or hostile file).
@@ -150,7 +152,7 @@ pub fn open_comic(path: &Path) -> Result<(Vec<ImgSrc>, Vec<(f64, f64)>), String>
             // Its page only has the sentence: as large as the page before, or the others become specks.
             Some((w, h)) if picsize::pixels(*w, *h) > picsize::OWN => last,
             Some((w, h)) => (*w as f64, *h as f64),
-            // A format whose size the first bytes don't tell (AVIF, JPEG XL): decode it once.
+            // A format whose size [size_of] doesn't tell (AVIF): decode it once.
             None => archive::read(path, name, MAX_IMAGE).and_then(decode).map(|(w, h, _, _)| (w as f64, h as f64)).unwrap_or(last),
         };
         last = s;
@@ -169,6 +171,9 @@ pub fn open_image(path: &Path) -> Result<(Vec<ImgSrc>, Vec<(f64, f64)>), String>
         b.truncate(n);
         b
     };
+    if picsize::jpeg_xl(&head) {
+        return Err(t(JPEG_XL).into());
+    }
     if picsize::size(&head).is_some_and(|(w, h)| picsize::pixels(w, h) > picsize::OWN) {
         return Err(t(TOO_LARGE).into());
     }
@@ -244,6 +249,17 @@ impl Backend for Renderer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn jpeg_xl_and_drawings_say_so() {
+        assert_eq!(refused(b"\xFF\x0Arubbish"), Some(JPEG_XL));
+        assert_eq!(refused(b"\0\0\0\x0CJXL \r\n\x87\n"), Some(JPEG_XL));
+        assert_eq!(refused(b"<svg width=\"9\" height=\"9\"/>"), Some("Can't show this picture"));
+        let p = std::env::temp_dir().join(format!("docctrl-jxl-{}.jpg", std::process::id()));
+        std::fs::write(&p, b"\xFF\x0Arubbish").unwrap();
+        assert_eq!(open_image(&p).err().as_deref(), Some(t(JPEG_XL)));
+        let _ = std::fs::remove_file(&p);
+    }
 
     #[test]
     fn sizes_from_headers() {
