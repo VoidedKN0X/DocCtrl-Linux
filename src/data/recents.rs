@@ -89,9 +89,16 @@ fn store<T>(f: impl FnOnce(&mut Store) -> T) -> T {
     if s.locked && (TRY_NOW.swap(false, Ordering::SeqCst) || s.tried.elapsed() > std::time::Duration::from_secs(30)) {
         let mut fresh = read_file();
         if !fresh.locked {
-            fresh.list.retain(|r| !s.list.iter().any(|m| m.uri == r.uri));
+            // (A document opened meanwhile began without what was kept of it: both together are what is known of it.)
+            for m in &mut s.list {
+                if let Some(i) = fresh.list.iter().position(|r| r.uri == m.uri) {
+                    joined(m, fresh.list.remove(i));
+                }
+            }
+            JOINED.store(true, Ordering::SeqCst);
             if !s.list.is_empty() {
                 fresh.list.append(&mut s.list);
+                trim(&mut fresh.list);
                 let _ = sealed::write(&path(), &serde_json::to_vec(&fresh.list).unwrap_or_default());
             }
         } else {
@@ -121,6 +128,30 @@ fn change(f: impl FnOnce(&mut Vec<Recent>)) {
     });
 }
 
+/// The list was read late, and what was opened before that is in it now: the screens are to be told.
+static JOINED: AtomicBool = AtomicBool::new(false);
+
+/// [m] was made while the list couldn't be read, [old] is what the list had of the same document: its bookmarks stay (a
+/// newer one on the same page is the one that counts), its place unless reading went on in it, and its look unless that
+/// was changed by hand (only then [m] has one: see `save_state` of the reader).
+fn joined(m: &mut Recent, old: Recent) {
+    let new: Vec<Bookmark> = std::mem::take(&mut m.bookmarks);
+    m.bookmarks = old.bookmarks.into_iter().filter(|b| !new.iter().any(|n| n.page == b.page)).collect();
+    m.bookmarks.extend(new);
+    if m.page == 0 && m.position == 0.0 {
+        (m.page, m.position) = (old.page, old.position);
+    }
+    if m.fit.is_empty() {
+        (m.fit, m.zoom, m.rotation) = (old.fit, old.zoom, old.rotation);
+    }
+    m.scroll = m.scroll.take().or(old.scroll);
+    m.colours = m.colours.take().or(old.colours);
+    if m.name.is_empty() {
+        (m.name, m.pages, m.kind) = (old.name, old.pages, old.kind);
+    }
+    m.opened = m.opened.max(old.opened);
+}
+
 /// The next look asks the keyring again at once.
 static TRY_NOW: AtomicBool = AtomicBool::new(false);
 
@@ -132,10 +163,12 @@ pub fn locked() -> bool {
 /// (Called by sealed.rs.) The keyring answered after all: the saved list is back.
 #[cfg_attr(test, allow(dead_code))]
 pub fn opened() {
-    // (Not read yet, or never locked: nothing to do.)
     if CACHE.lock().unwrap().as_ref().is_some_and(|s| s.locked) {
         TRY_NOW.store(true, Ordering::SeqCst);
         locked();
+    }
+    // (Or somebody else read it a moment ago.)
+    if JOINED.swap(false, Ordering::SeqCst) {
         crate::events::emit(crate::events::Event::Recents);
     }
 }
@@ -153,6 +186,16 @@ pub fn get(uri: &str) -> Option<Recent> {
     with(|l| l.iter().find(|r| r.uri == uri).cloned())
 }
 
+/// The [MAX] opened last stay.
+fn trim(l: &mut Vec<Recent>) {
+    if l.len() > MAX {
+        l.sort_by(|a, b| b.opened.cmp(&a.opened));
+        for gone in l.drain(MAX..) {
+            let _ = std::fs::remove_file(thumb_path(&gone.uri));
+        }
+    }
+}
+
 /// Changes (or adds) the entry for [uri]. Does nothing while recents are off.
 pub fn update(uri: &str, f: impl FnOnce(&mut Recent)) {
     if CLOSED.load(Ordering::SeqCst) || !crate::data::settings::load().remember_recents {
@@ -168,12 +211,7 @@ pub fn update(uri: &str, f: impl FnOnce(&mut Recent)) {
         };
         f(&mut l[i]);
         l[i].uri = uri.to_string();
-        if l.len() > MAX {
-            l.sort_by(|a, b| b.opened.cmp(&a.opened));
-            for gone in l.drain(MAX..) {
-                let _ = std::fs::remove_file(thumb_path(&gone.uri));
-            }
-        }
+        trim(l);
     });
 }
 
@@ -239,6 +277,21 @@ mod tests {
     use super::*;
 
     #[test]
+    fn both_halves_of_a_document_make_one() {
+        let mark = |page, title: &str| Bookmark { page, title: title.into(), created: 0 };
+        let old = Recent { uri: "u".into(), page: 40, fit: "page".into(), zoom: 2.0, bookmarks: vec![mark(3, "a"), mark(8, "b")], opened: 1, ..Recent::default() };
+        // The same page marked again: once, with its new name. Read on and zoomed by hand: that counts.
+        let mut m = Recent { uri: "u".into(), page: 12, fit: "width".into(), zoom: 1.25, bookmarks: vec![mark(8, "new")], opened: 2, ..Recent::default() };
+        joined(&mut m, old.clone());
+        assert_eq!((m.page, m.fit.as_str(), m.zoom, m.opened), (12, "width", 1.25, 2));
+        assert_eq!(m.bookmarks, [mark(3, "a"), mark(8, "new")]);
+        // Not longer than before.
+        let mut l: Vec<Recent> = (0..MAX as i64 + 5).map(|i| Recent { uri: format!("test:{i}"), opened: i, ..Recent::default() }).collect();
+        trim(&mut l);
+        assert_eq!((l.len(), l[0].opened, l[MAX - 1].opened), (MAX, MAX as i64 + 4, 5));
+    }
+
+    #[test]
     fn update_and_order() {
         let d = std::env::temp_dir().join(format!("docctrl-recents-{}", std::process::id()));
         unsafe { std::env::set_var("DOCCTRL_DATA", &d) };
@@ -265,7 +318,7 @@ mod tests {
 
         // A list and a picture from before encryption are read, and sealed in place.
         *CACHE.lock().unwrap() = None;
-        std::fs::write(path(), br#"[{"uri":"file:///old.pdf","name":"old.pdf","page":7,"opened":5,"bookmarks":[{"page":2,"title":"Here","created":1}]}]"#).unwrap();
+        std::fs::write(path(), br#"[{"uri":"file:///old.pdf","name":"old.pdf","page":7,"fit":"page","zoom":1.5,"rotation":1,"scroll":"single","colours":"sepia","opened":5,"bookmarks":[{"page":2,"title":"Here","created":1}]}]"#).unwrap();
         std::fs::write(thumb_path("file:///old.pdf"), b"\x89PNG old").unwrap();
         let old = get("file:///old.pdf").unwrap();
         assert_eq!((old.page, old.bookmarks.len()), (7, 1));
@@ -280,11 +333,21 @@ mod tests {
         sealed::TEST_KEY.with(|k| k.set(None));
         assert!(list().is_empty());
         update("file:///new.pdf", |r| r.opened = 9);
+        // A known one is opened too, and gets a bookmark: the ones it had, and its place, are not lost.
+        update("file:///old.pdf", |r| {
+            r.opened = 6;
+            r.bookmarks.push(Bookmark { page: 9, title: "Later".into(), created: 2 });
+            r.colours = Some("night".into());
+        });
         assert_eq!(std::fs::read(path()).unwrap(), before);
         sealed::TEST_KEY.with(|k| k.set(Some([7; 32])));
         CACHE.lock().unwrap().as_mut().unwrap().tried -= std::time::Duration::from_secs(60);
         let names: Vec<String> = list().into_iter().map(|r| r.uri).collect();
         assert_eq!(names, ["file:///new.pdf", "file:///old.pdf"]);
+        let old = get("file:///old.pdf").unwrap();
+        assert_eq!((old.page, old.opened, old.name.as_str()), (7, 6, "old.pdf"));
+        assert_eq!((old.fit.as_str(), old.zoom, old.rotation, old.scroll.as_deref(), old.colours.as_deref()), ("page", 1.5, 1, Some("single"), Some("night")));
+        assert_eq!(old.bookmarks.iter().map(|b| (b.page, b.title.as_str())).collect::<Vec<_>>(), [(2, "Here"), (9, "Later")]);
         update("file:///new.pdf", |r| r.page = 1);
         let sealed::Read::Data(plain) = sealed::read(&path()) else { panic!("recents don't open") };
         assert_eq!(serde_json::from_slice::<Vec<Recent>>(&plain).unwrap().len(), 2);

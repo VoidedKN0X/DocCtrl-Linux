@@ -93,7 +93,7 @@ fn item_row(win: &Window, it: &Item) -> gtk::Widget {
     let r = row(&it.name, Some(&format!("{folder} · {} · {when}", crate::ui::util::size(it.size))), Some(it.kind.icon()));
     r.set_activatable(true);
     r.set_title_lines(2);
-    r.set_subtitle_lines(1);
+    r.set_subtitle_lines(2);
     let (w, p) = (win.clone(), it.path.clone());
     r.connect_activated(move |_| crate::ui::reader::open_file(&w, &gio::File::for_path(&p), None));
     r.upcast()

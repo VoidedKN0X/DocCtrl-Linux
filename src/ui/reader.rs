@@ -300,6 +300,8 @@ pub struct Reader {
     actions: gio::SimpleActionGroup,
     menu_button: gtk::MenuButton,
     thumb_listener: Cell<u64>,
+    /// What was kept of this document couldn't be read yet; and how it was shown at first.
+    late: Cell<Option<(Fit, f64, u8)>>,
 }
 
 impl Reader {
@@ -326,8 +328,8 @@ impl Reader {
         let titles = vbox(0);
         titles.set_valign(gtk::Align::Center);
         let title = gtk::Label::builder().label(name).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::Middle).css_classes(["reader-title"]).build();
-        // Ellipsized: "Pagina 1 van 12 · …" at large text in Dutch or German widened the bar past the window.
-        let subtitle = gtk::Label::builder().label("").xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["mono", "dim-label"]).build();
+        // On two lines when large: "Pagina 1 van 12 · …" at large text in Dutch or German widened the bar past the window.
+        let subtitle = gtk::Label::builder().label("").xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).natural_wrap_mode(gtk::NaturalWrapMode::None).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["mono", "dim-label"]).build();
         titles.append(&title);
         titles.append(&subtitle);
         titles.set_hexpand(true);
@@ -343,7 +345,13 @@ impl Reader {
         let sbox = hbox(6);
         sbox.add_css_class("search-strip");
         sbox.append(&search_entry);
-        sbox.append(&search_count);
+        // (Large text: what you type stands on a line of its own, with the matches and buttons under it.)
+        search_entry.set_width_chars(5);
+        let tools = hbox(6);
+        tools.set_halign(gtk::Align::End);
+        tools.append(&search_count);
+        sbox.append(&tools);
+        crate::ui::fit::row(&sbox);
         let search_rev = gtk::Revealer::builder().child(&sbox).reveal_child(false).transition_type(gtk::RevealerTransitionType::SlideDown).build();
         fresh.add_top_bar(&search_rev);
 
@@ -419,6 +427,7 @@ impl Reader {
             actions: gio::SimpleActionGroup::new(),
             menu_button: gtk::MenuButton::builder().icon_name("view-more-symbolic").css_classes(["square-button"]).tooltip_text(t("More")).valign(gtk::Align::Center).build(),
             thumb_listener: Cell::new(0),
+            late: Cell::new(None),
         });
         OPEN.with(|o| o.borrow_mut().push(Rc::downgrade(&me)));
 
@@ -475,6 +484,8 @@ impl Reader {
         me.wire_search();
         me.wire_handle(&handle_area);
         me.wire_selection_bar(&sel_box);
+        // (Large text: the buttons stand below each other when there is no room beside.)
+        crate::ui::fit::row(&sel_box);
         me.wire_keys();
         {
             let weak = Rc::downgrade(&me);
@@ -526,6 +537,17 @@ impl Reader {
             r.opened = crate::data::paths::now_ms();
         });
         crate::events::emit(crate::events::Event::Recents);
+        // The keyring hasn't answered yet: what was kept of this document comes later, and with it its place and its look.
+        if rec.is_none() && recents::locked() {
+            me.late.set(Some((fit, zoom, rot)));
+            let weak = Rc::downgrade(&me);
+            crate::events::on(crate::events::Event::Recents, &me.view, move || {
+                if let Some(me) = weak.upgrade().filter(|me| me.late.get().is_some() && !recents::locked()) {
+                    me.late.set(None);
+                    me.kept_came(page.is_none());
+                }
+            });
+        }
         me.page_changed(start);
         me.show_pill();
         // For checks on a device: DOCCTRL_READER=search:<text>|outline|pages|props|present|night|sepia|goto:<n>|select|form:<n>.
@@ -1208,7 +1230,7 @@ impl Reader {
     }
 
     fn wire_search(self: &Rc<Self>) {
-        let strip = self.search_entry.parent().and_downcast::<gtk::Box>().expect("search strip");
+        let strip = self.search_count.parent().and_downcast::<gtk::Box>().expect("search strip");
         let weak = Rc::downgrade(self);
         let up = square_button("go-up-symbolic", t("Previous match"), move || {
             if let Some(me) = weak.upgrade() {
@@ -1549,7 +1571,7 @@ impl Reader {
             r.bookmarks.retain(|b| b.page != p);
             r.bookmarks.push(recents::Bookmark { page: p, title: name.trim().to_string(), created: crate::data::paths::now_ms() });
         });
-        self.win.toast(t("Bookmark added"));
+        self.win.toast(bookmark_added());
     }
 
     pub fn remove_bookmark(&self, page: usize) {
@@ -1656,6 +1678,7 @@ impl Reader {
             self.view.set_single(single);
             self.view.set_zoom(fit, zoom);
             self.view.go_to(p, None, None);
+            self.view.to_left(p);
             self.keep_awake(true);
         }
     }
@@ -1761,15 +1784,43 @@ impl Reader {
             return;
         }
         let st = self.view.state();
+        let look = (st.fit, st.zoom, st.rot);
         let (fit, zoom, rot) = (if st.fit == Fit::Page { "page" } else { "width" }, st.zoom, st.rot);
         drop(st);
         let page = self.view.current_page();
+        // (Before the kept ones could be read only what was changed by hand counts.)
+        let by_hand = self.late.get().is_none_or(|first| first != look);
         recents::update(&self.uri, |r| {
             r.page = page;
-            r.fit = fit.to_string();
-            r.zoom = zoom;
-            r.rotation = rot;
+            if by_hand {
+                r.fit = fit.to_string();
+                r.zoom = zoom;
+                r.rotation = rot;
+            }
         });
+    }
+
+    /// The keyring answered after the document was opened: on as if it had been read at the start. ([recents] has put
+    /// both together, so what was changed by hand meanwhile is in it.)
+    fn kept_came(self: &Rc<Self>, to_page: bool) {
+        let Some(r) = recents::get(&self.uri) else { return };
+        if !r.fit.is_empty() {
+            self.view.set_zoom(if r.fit == "page" { Fit::Page } else { Fit::Width }, r.zoom);
+            self.view.set_rotation(r.rotation);
+        }
+        if let Some(one) = &r.scroll {
+            self.set_single(one == "single");
+        }
+        if let Some(k) = &r.colours {
+            self.set_colours_key(k);
+        }
+        let kept = r.page.min(self.pages().saturating_sub(1));
+        if to_page && self.view.current_page() == 0 && kept > 0 {
+            // (From its left edge on: the zoom above kept the middle in view.)
+            self.view.go_to(kept, None, None);
+            self.view.to_left(kept);
+        }
+        self.save_soon();
     }
 
     fn keep_awake(&self, on: bool) {
@@ -1926,4 +1977,9 @@ impl Reader {
             d.print_page(n, cr);
         }
     }
+}
+
+/// What a new bookmark says. Before the keyring has answered it is only in memory.
+pub fn bookmark_added() -> &'static str {
+    if recents::locked() { t("Bookmark added. It's saved as soon as this phone's keyring answers. Leave DocCtrl open until then.") } else { t("Bookmark added") }
 }

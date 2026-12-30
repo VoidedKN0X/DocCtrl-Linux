@@ -556,6 +556,13 @@ impl DocView {
         self.place_page(page, top, left);
     }
 
+    /// The top left corner of a page, as a document opens.
+    pub fn to_left(&self, page: usize) {
+        if self.state().vw >= 2.0 && page < self.pages() {
+            self.place(page, 0.0, 0.0, 8.0, MARGIN);
+        }
+    }
+
     fn place_page(&self, page: usize, top: Option<f64>, left: Option<f64>) {
         let (rot, size, single) = {
             let st = self.state();
@@ -710,10 +717,12 @@ impl DocView {
             st.fit = fit;
             st.zoom = zoom;
         }
-        if self.state().vw > 1.0 {
-            let (p, x, y) = self.to_doc(self.state().vw / 2.0, 0.0).unwrap_or((0, 0.0, 0.0));
+        // (Read out first: place() changes the state, and it must not be borrowed any more by then.)
+        let vw = self.state().vw;
+        if vw > 1.0 {
+            let (p, x, y) = self.to_doc(vw / 2.0, 0.0).unwrap_or((0, 0.0, 0.0));
             self.relayout();
-            self.place(p, x, y, self.state().vw / 2.0, 0.0);
+            self.place(p, x, y, vw / 2.0, 0.0);
             self.settle();
         }
     }

@@ -108,7 +108,7 @@ impl EpubView {
         titles.set_valign(gtk::Align::Center);
         titles.set_hexpand(true);
         titles.append(&gtk::Label::builder().label(&title).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["reader-title"]).build());
-        let subtitle = gtk::Label::builder().xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["mono", "dim-label"]).build();
+        let subtitle = gtk::Label::builder().xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).natural_wrap_mode(gtk::NaturalWrapMode::None).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["mono", "dim-label"]).build();
         titles.append(&subtitle);
         bar.hb.pack_start(&titles);
         tv.add_top_bar(&bar.hb);
@@ -117,7 +117,13 @@ impl EpubView {
         let sbox = hbox(6);
         sbox.add_css_class("search-strip");
         sbox.append(&search_entry);
-        sbox.append(&search_count);
+        // (Large text: what you type stands on a line of its own, with the matches and buttons under it.)
+        search_entry.set_width_chars(5);
+        let tools = hbox(6);
+        tools.set_halign(gtk::Align::End);
+        tools.append(&search_count);
+        sbox.append(&tools);
+        crate::ui::fit::row(&sbox);
         let search_rev = gtk::Revealer::builder().child(&sbox).transition_type(gtk::RevealerTransitionType::SlideDown).build();
         tv.add_top_bar(&search_rev);
         tv.set_content(Some(&sc));
@@ -241,6 +247,21 @@ impl EpubView {
         });
         crate::events::emit(crate::events::Event::Recents);
         me.make_thumbnail();
+        // The keyring hasn't answered yet: the place in this book and its colours come later.
+        if rec.is_none() && recents::locked() {
+            let (weak, late) = (Rc::downgrade(&me), Cell::new(true));
+            crate::events::on(crate::events::Event::Recents, &me.text, move || {
+                let Some(me) = weak.upgrade().filter(|_| late.get() && !recents::locked()) else { return };
+                late.set(false);
+                let Some(r) = recents::get(&me.uri) else { return };
+                if let Some(k) = &r.colours {
+                    me.set_colours(k);
+                }
+                if me.top_offset() == 0 && r.position > 0.0 {
+                    me.scroll_to_offset(r.position as i32);
+                }
+            });
+        }
         // Back where you were.
         let offset = rec.map(|r| r.position as i32).unwrap_or(0);
         let weak = Rc::downgrade(&me);
@@ -248,6 +269,13 @@ impl EpubView {
             if let Some(me) = weak.upgrade() {
                 if offset > 0 {
                     me.scroll_to_offset(offset);
+                    // (The text is still being laid out: the percentage above it is right a moment later.)
+                    let weak = weak.clone();
+                    glib::timeout_add_local_once(std::time::Duration::from_millis(700), move || {
+                        if let Some(me) = weak.upgrade() {
+                            me.update_subtitle();
+                        }
+                    });
                 }
                 me.update_subtitle();
             }
@@ -468,8 +496,10 @@ impl EpubView {
 
     /// The character at the top of the screen.
     fn top_offset(&self) -> i32 {
-        let y = self.sc.vadjustment().value() as i32;
-        self.text.iter_at_location(self.text.left_margin() + 2, y + 4).map(|i| i.offset()).unwrap_or(0)
+        let x = self.text.left_margin() + 2;
+        let y = self.text.window_to_buffer_coords(gtk::TextWindowType::Widget, 0, 0).1 + 4;
+        // (Between two paragraphs, or beside a picture, there is no character: the next one below, never the start of the book.)
+        (0..20).find_map(|n| self.text.iter_at_location(x, y + 6 * n)).map_or_else(|| self.text.line_at_y(y).0.offset(), |i| i.offset())
     }
 
     fn chapter_at(&self, offset: i32) -> usize {
@@ -512,6 +542,7 @@ impl EpubView {
 
     pub fn save_state(&self) {
         let off = self.top_offset();
+        debug!("epub place {off} at {} of {} mapped {}", self.sc.vadjustment().value(), self.sc.vadjustment().upper(), self.text.is_mapped());
         let ch = self.chapter_at(off);
         recents::update(&self.uri, |r| {
             r.position = off as f64;
@@ -636,7 +667,7 @@ impl EpubView {
     }
 
     fn wire_search(self: &Rc<Self>) {
-        let strip = self.search_entry.parent().and_downcast::<gtk::Box>().expect("strip");
+        let strip = self.search_count.parent().and_downcast::<gtk::Box>().expect("strip");
         for (icon, tip, fwd) in [("go-up-symbolic", t("Previous match"), false), ("go-down-symbolic", t("Next match"), true)] {
             let weak = Rc::downgrade(self);
             let b = square_button(icon, tip, move || {
@@ -805,7 +836,7 @@ impl EpubView {
                 r.bookmarks.retain(|b| b.page != off as usize);
                 r.bookmarks.push(recents::Bookmark { page: off as usize, title: name.trim().to_string(), created: crate::data::paths::now_ms() });
             });
-            w.toast(t("Bookmark added"));
+            w.toast(crate::ui::reader::bookmark_added());
         });
     }
 

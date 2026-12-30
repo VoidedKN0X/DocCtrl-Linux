@@ -398,7 +398,7 @@ async fn check_pin(pin: String, still: impl Fn() -> bool) -> PinResult {
     }
     let t0 = std::time::Instant::now();
     let dbg = cfg!(feature = "testhooks") && hook_os!("DOCCTRL_DEBUG").is_some();
-    let file = match crate::data::keys::find("vault").await {
+    let file = match crate::data::keys::find_for_pin("vault").await {
         Ok(b) => b.and_then(|b| serde_json::from_slice::<VaultFile>(&b).ok()),
         Err(()) => return PinResult::NoKeyring,
     };

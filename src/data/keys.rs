@@ -30,6 +30,12 @@ pub async fn find(k: &str) -> Result<Option<Vec<u8>>, ()> {
     keyring(k, Secret::Get).await.ok_or(())
 }
 
+/// [find] for the PIN that was typed: without [WAIT]. Every step has its own limit in guard.rs, and the question about
+/// the keyring's password stays up for two minutes, so there is time to type it.
+pub async fn find_for_pin(k: &str) -> Result<Option<Vec<u8>>, ()> {
+    super::guard::keyring(crate::app_id(), &kind(k), Secret::Get).await
+}
+
 /// Stores (or replaces) item [k].
 pub async fn put(k: &str, label: &str, value: Vec<u8>) -> bool {
     keyring(k, Secret::Put { label: label.to_string(), value }).await.is_some()

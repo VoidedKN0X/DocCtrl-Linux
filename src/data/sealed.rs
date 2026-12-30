@@ -296,11 +296,11 @@ fn fetch_key() -> Option<[u8; 32]> {
         let back = keyring(&app, kind, Secret::GetKey).await.ok()??;
         (<[u8; 32]>::try_from(&back[..]).ok()? == k).then_some(k)
     };
-    // On a thread and runtime of its own (callable from anywhere); a keyring that never answers,
-    // or an unlock prompt nobody sees, gives up after 15 s.
+    // On a thread and runtime of its own (callable from anywhere). No limit over all of it: every step has its own in
+    // guard.rs, and the question about the keyring's password stays up for two minutes, so there is time to type it.
     std::thread::spawn(move || {
         let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().ok()?;
-        rt.block_on(async { tokio::time::timeout(std::time::Duration::from_secs(15), find).await.ok().flatten() })
+        rt.block_on(find)
     })
     .join()
     .ok()
