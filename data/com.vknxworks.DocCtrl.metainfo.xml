@@ -96,6 +96,14 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.21" date="2026-12-30">
+      <description>
+        <p>A damaged picture could leave DocCtrl on a spinner without end and keep the phone busy until the app was closed. The same could happen with a damaged picture inside a comic or a book.</p>
+        <p>JPEG XL pictures are no longer opened, because the system's reader for them can get stuck. DocCtrl says "JPEG XL pictures can't be shown", on the page itself in a comic or a book. All other pages open as before.</p>
+        <p>With the phone on its side, "Wrong PIN" was out of sight when you had scrolled down to the last digits. The page now goes back to its top after a wrong PIN.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/DocCtrl-Linux/releases/tag/v1.0.21</url>
+    </release>
     <release version="1.0.20" date="2026-12-29">
       <description>
         <p>"Forgot PIN?" on the lock screen asks for your phone's password before the app forgets your recent documents, bookmarks and reading places. A wrong password, or closing the question, deletes nothing.</p>

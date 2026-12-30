@@ -4,6 +4,16 @@ What changed in each release of DocCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.DocCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.21 (2026-12-30)
+
+a damaged picture could leave DocCtrl on a spinner without end and keep the phone busy until the app was closed. The same could happen with a damaged picture inside a comic or a book.
+
+**Changed:** JPEG XL pictures are no longer opened, because the system's reader for them can get stuck. DocCtrl says "JPEG XL pictures can't be shown", on the page itself in a comic or a book. All other pages open as before.
+
+**Fixed:** with the phone on its side, "Wrong PIN" was out of sight when you had scrolled down to the last digits. The page now goes back to its top after a wrong PIN.
+
+Checked on a PC with the phone's system: damaged pictures alone, in a comic and in a book, with ordinary ones between them; 13 pages in German and French with large text and with long names; the lock page on its side; 400 starts one after another, half of them with the app lock on and half on one processor core. On a Fairphone 6: updated over 1.0.20 with an app PIN, "Forgot PIN?" refused and confirmed with a stand-in for the phone's question, and a comic of 50 pages with an AVIF page. Not tried: damaged pictures on the phone itself, the phone's own password question with a real password, and a real finger on the screen.
+
 ## v1.0.20 (2026-12-29)
 
 "Forgot PIN?" on the lock screen asks for your phone's password before the app forgets your recent documents, bookmarks and reading places. A wrong password, or closing the question, deletes nothing.
