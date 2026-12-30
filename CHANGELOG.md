@@ -4,6 +4,16 @@ What changed in each release of DocCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.DocCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.23 (2026-12-30)
+
+**New: "Try again" for the recent documents.** When the phone's keyring is shut, the page of the recent documents can ask for its password once more. The list comes back by itself after you typed it.
+
+**Fixed: "Forgot PIN?" asks the keyring first.** When the keyring stayed shut, the recent documents, bookmarks and reading places were already gone although the app lock stayed on. Now nothing is erased until the keyring is open.
+
+**Better: large text.** Sheets are no wider than the screen, hints in text fields fit, and the text on the PIN page keeps clear of the edges.
+
+Tested on a Fairphone 6: updating over 1.0.22 with an app PIN, a wrong and a right PIN, five starts from the lock page, and large text. The keyring's question was tried in the same system on a PC, with a password typed after 25 seconds. Turning the phone itself and a finger on the screen were not tried.
+
 ## v1.0.22 (2026-12-30)
 
 DocCtrl crashed every time you left "Present".
