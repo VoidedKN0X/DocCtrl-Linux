@@ -4,6 +4,20 @@ What changed in each release of DocCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.DocCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.22 (2026-12-30)
+
+DocCtrl crashed every time you left "Present".
+
+**Fixed:** an e-book could jump back to its start when you opened it again. It happened when the top of the screen stood between two paragraphs.
+
+**Fixed:** if you opened a document before the phone's keyring was unlocked, its bookmarks, page, zoom and page colours could be lost. They now come back by themselves as soon as the keyring answers. A bookmark you add in the meantime is kept too, and DocCtrl tells you to leave it open until it's saved.
+
+**Fixed:** a PIN typed while the phone asks for the keyring's password now says "Waiting for the keyring", and DocCtrl opens by itself after the answer.
+
+**Better with large text:** the page number under the title, the date in the library, the search field, the bar for selected text and the menu's German entries are no longer cut off.
+
+Checked on a PC with the phone's system and made-up documents: a document and an e-book opened while the keyring waits for its password, with bookmarks added and taken away in the meantime, and after a restart; the app lock with both keyring services; the menus, sheets and 13 pages in German and French with large text and with long names; 400 starts one after another, half of them with the app lock on and half on one processor core. On a Fairphone 6: updated over 1.0.21 with an app PIN and a document with bookmarks, a wrong and the right PIN, five starts, "Present" opened and left, and an e-book opened again three times at its place. Not tried: a real finger on the screen.
+
 ## v1.0.21 (2026-12-30)
 
 a damaged picture could leave DocCtrl on a spinner without end and keep the phone busy until the app was closed. The same could happen with a damaged picture inside a comic or a book.

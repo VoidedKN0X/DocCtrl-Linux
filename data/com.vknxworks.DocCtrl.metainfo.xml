@@ -96,6 +96,15 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.22" date="2026-12-30">
+      <description>
+        <p>DocCtrl crashed every time you left "Present".</p>
+        <p>An e-book could jump back to its start when you opened it again. It happened when the top of the screen stood between two paragraphs.</p>
+        <p>If you opened a document before the phone's keyring was unlocked, its bookmarks, page, zoom and page colours could be lost. They now come back by themselves as soon as the keyring answers. A bookmark you add in the meantime is kept too, and DocCtrl tells you to leave it open until it's saved.</p>
+        <p>A PIN typed while the phone asks for the keyring's password now says "Waiting for the keyring", and DocCtrl opens by itself after the answer.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/DocCtrl-Linux/releases/tag/v1.0.22</url>
+    </release>
     <release version="1.0.21" date="2026-12-30">
       <description>
         <p>A damaged picture could leave DocCtrl on a spinner without end and keep the phone busy until the app was closed. The same could happen with a damaged picture inside a comic or a book.</p>
