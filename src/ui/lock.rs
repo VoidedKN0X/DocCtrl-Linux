@@ -103,7 +103,7 @@ fn pad(title: &str, on_submit: Rc<dyn Fn(String)>, fingerprint: Option<Rc<dyn Fn
     root.append(&brand);
     let tl = gtk::Label::builder().label(title).css_classes(["title-2"]).wrap(true).justify(gtk::Justification::Center).build();
     root.append(&tl);
-    let message = gtk::Label::builder().wrap(true).justify(gtk::Justification::Center).max_width_chars(32).css_classes(["dim-label"]).build();
+    let message = gtk::Label::builder().wrap(true).justify(gtk::Justification::Center).max_width_chars(32).margin_start(12).margin_end(12).css_classes(["dim-label"]).build();
     message.set_valign(gtk::Align::Start);
     let room = gtk::Stack::new();
     room.add_child(&message);
@@ -517,6 +517,26 @@ async fn owner_agrees(win: &Window, pad: &Pad) -> bool {
     yes
 }
 
+/// The lock can only go when the keyring is open, and its password question can take two minutes: asked before anything is
+/// deleted. False: it stayed shut, or the app was unlocked meanwhile; nothing may be erased.
+async fn keyring_opens(win: &Window, pad: &Pad) -> bool {
+    pad.set_enabled(false);
+    pad.set_message(t("Waiting for the keyring"), false);
+    pad.waits.set(true);
+    let at = lock::locks();
+    let open = rt::run(lock::keyring_opens()).await;
+    pad.waits.set(false);
+    pad.set_enabled(lock::lockout_remaining() == 0);
+    if !crate::ui::cover::shown(win.widget()) || lock::locks() != at || !pad.root.is_mapped() {
+        return false;
+    }
+    if !open {
+        pad.set_message(t("This phone's keyring didn't answer, so the lock is still on. Try again."), true);
+        pad.to_top();
+    }
+    open
+}
+
 /// "Forgot PIN?": the PIN can't be recovered, and skipping it would make the lock pointless, so
 /// what the lock protects (the recent documents with their places, bookmarks and thumbnails) and
 /// DocCtrl's settings are deleted and the lock turned off. The documents themselves aren't touched.
@@ -531,7 +551,7 @@ fn forgot(win: &Window, pad: &Rc<Pad>) {
 fn erase(win: &Window, pad: &Rc<Pad>) {
     let (w, pad) = (win.clone(), pad.clone());
     rt::spawn_local(async move {
-        if !owner_agrees(&w, &pad).await {
+        if !owner_agrees(&w, &pad).await || !keyring_opens(&w, &pad).await {
             return;
         }
         pad.set_enabled(false);

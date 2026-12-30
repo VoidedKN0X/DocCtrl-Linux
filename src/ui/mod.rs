@@ -13,6 +13,7 @@ pub mod actions;
 pub mod docview;
 pub mod epub_view;
 pub mod forms;
+pub mod hint;
 pub mod home;
 pub mod library;
 pub mod cover;

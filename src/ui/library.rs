@@ -126,6 +126,7 @@ pub fn view(win: &Window) -> gtk::Widget {
     body.set_margin_top(0);
     body.set_margin_bottom(98);
     let search = gtk::SearchEntry::builder().placeholder_text(t("Search by name")).build();
+    crate::ui::hint::fits(&search);
     body.append(&search);
     let count = gtk::Label::builder().xalign(0.0).css_classes(["ctrl-label"]).margin_start(4).margin_top(6).build();
     body.append(&count);

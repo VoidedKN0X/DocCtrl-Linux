@@ -34,6 +34,7 @@ pub fn edit(r: &Rc<Reader>, _page: usize, field: &Field) {
             } else {
                 let lb = gtk::ListBox::builder().css_classes(["boxed-list"]).selection_mode(gtk::SelectionMode::None).build();
                 let e: adw::EntryRow = if *password { adw::PasswordEntryRow::builder().title(t("Value")).build().upcast() } else { adw::EntryRow::builder().title(t("Value")).build() };
+                crate::ui::hint::fits(&e);
                 e.set_text(value);
                 if *max_len > 0 {
                     let max = *max_len as usize;

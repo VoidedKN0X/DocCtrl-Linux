@@ -197,6 +197,7 @@ fn password_view(ctx: Ctx, wrong: bool) -> gtk::Widget {
     col.append(&msg);
     let list = gtk::ListBox::builder().css_classes(["boxed-list"]).selection_mode(gtk::SelectionMode::None).build();
     let e = adw::PasswordEntryRow::builder().title(t("Password")).build();
+    crate::ui::hint::fits(&e);
     list.append(&e);
     col.append(&list);
     let go = {
@@ -341,6 +342,7 @@ impl Reader {
 
         // Search, under the top bar.
         let search_entry = gtk::SearchEntry::builder().hexpand(true).placeholder_text(t("Find in document")).build();
+        crate::ui::hint::fits(&search_entry);
         let search_count = gtk::Label::builder().css_classes(["mono", "dim-label"]).build();
         let sbox = hbox(6);
         sbox.add_css_class("search-strip");

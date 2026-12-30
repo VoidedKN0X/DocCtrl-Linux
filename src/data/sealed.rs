@@ -247,6 +247,17 @@ fn key() -> Option<[u8; 32]> {
     }
 }
 
+/// "Try again": the keyring may show the question for its password once more, also after a "no". What it opens then
+/// comes back by itself.
+pub fn try_now() {
+    #[cfg(not(test))]
+    std::thread::spawn(|| {
+        super::guard::ask_again();
+        ASKED.lock().unwrap_or_else(|e| e.into_inner()).refused = None;
+        key();
+    });
+}
+
 /// Asks a keyring that didn't answer again: after half a minute, then less often, up to every five minutes.
 #[cfg(not(test))]
 fn keep_asking() {

@@ -113,6 +113,7 @@ impl EpubView {
         bar.hb.pack_start(&titles);
         tv.add_top_bar(&bar.hb);
         let search_entry = gtk::SearchEntry::builder().hexpand(true).placeholder_text(t("Find in book")).build();
+        crate::ui::hint::fits(&search_entry);
         let search_count = gtk::Label::builder().css_classes(["mono", "dim-label"]).build();
         let sbox = hbox(6);
         sbox.add_css_class("search-strip");
