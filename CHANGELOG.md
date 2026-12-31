@@ -4,6 +4,12 @@ What changed in each release of DocCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.DocCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.25 (2026-12-31)
+
+**Fixed:** **The app could, rarely, close by itself while a window to choose or save a file closed (a fault in GTK).** It no longer does.
+
+Tested on a PC with the phone's system: every setting changed and kept after ending the app. On a Fairphone 6: the update from 1.0.24 with a PIN, a wrong and the right PIN, and locking again.
+
 ## v1.0.24 (2026-12-31)
 
 **Fixed:** **The page number over a document** ("1 / 4") is solid now. It was so see-through that it couldn't be read over text.

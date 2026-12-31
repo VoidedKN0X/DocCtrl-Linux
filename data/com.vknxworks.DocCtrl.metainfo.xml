@@ -96,6 +96,12 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.0.25" date="2026-12-31">
+      <description>
+        <p>The app could, rarely, close by itself while a window to choose or save a file closed (a fault in GTK). It no longer does.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/DocCtrl-Linux/releases/tag/v1.0.25</url>
+    </release>
     <release version="1.0.24" date="2026-12-31">
       <description>
         <p>The page number over a document ("1 / 4") is solid now. It was so see-through that it couldn't be read over text.</p>
