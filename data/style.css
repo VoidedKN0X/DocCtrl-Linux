@@ -68,6 +68,8 @@ headerbar.ctrl-tabhead { padding: 16px 14px 0 6px; min-height: 44px; background:
 .pill-button { background: var(--ctrl-strong); color: var(--ctrl-on-strong); min-height: 48px; font-weight: 600; border-radius: 999px; padding: 0 22px; }
 /* CtrlSquareButton: 44, surface, a thin edge in the highest tone. */
 .square-button { min-width: 44px; min-height: 44px; padding: 0; background: var(--card-bg-color); border: 1px solid var(--ctrl-border); color: var(--window-fg-color); }
+/* (A menu button draws this on its outer node, which the 14 of the buttons doesn't reach.) */
+menubutton.square-button { border-radius: 14px; }
 .square-button.small { min-width: 40px; min-height: 40px; border: none; color: var(--ctrl-muted); }
 .square-button:disabled { opacity: 0.4; }
 .message-tile { min-width: 72px; min-height: 72px; border-radius: 24px; background: var(--card-bg-color); border: 1px solid var(--ctrl-raised); }
@@ -105,7 +107,7 @@ progressbar.recent-progress > trough > progress { min-height: 3px; border-radius
 .presenting .reader-scroll, .presenting .docview { background: #000000; }
 .search-strip { padding: 4px 20px 10px 20px; background: var(--window-bg-color); }
 .page-pill-button { padding: 0; border-radius: 999px; background: none; box-shadow: none; min-height: 0; }
-.page-pill { font-family: monospace; font-weight: 600; font-size: 9pt; padding: 8px 14px; border-radius: 999px; background: var(--ctrl-bar); border: 1px solid var(--ctrl-bar-edge); color: var(--window-fg-color); }
+.page-pill { font-family: monospace; font-weight: 600; font-size: 9pt; padding: 8px 14px; border-radius: 999px; background: var(--ctrl-highest); border: 1px solid var(--ctrl-bar-edge); color: var(--window-fg-color); }
 .fast-handle { background: alpha(var(--ctrl-muted), 0.75); border-radius: 4px; }
 .fast-handle.dragging { background: var(--accent-bg-color); }
 .selection-bar { background: var(--ctrl-highest); border-radius: 22px; padding: 4px 6px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
