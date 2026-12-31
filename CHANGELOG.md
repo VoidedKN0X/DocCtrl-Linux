@@ -4,6 +4,14 @@ What changed in each release of DocCtrl for Linux, newest first. Every release o
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.DocCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.24 (2026-12-31)
+
+**Fixed:** **The page number over a document** ("1 / 4") is solid now. It was so see-through that it couldn't be read over text.
+
+**The menu button in the reader** has the same round corners as the buttons beside it.
+
+Tested on a PC with the phone's system and made-up documents: the page number on white and on dark pages, in the light and the dark look and in double text size; a PDF and an e-book in a window 360 px wide in larger text. On a Fairphone 6: the update from 1.0.23 with a PIN, a wrong and the right PIN, the page number over a PDF.
+
 ## v1.0.23 (2026-12-30)
 
 **New: "Try again" for the recent documents.** When the phone's keyring is shut, the page of the recent documents can ask for its password once more. The list comes back by itself after you typed it.
